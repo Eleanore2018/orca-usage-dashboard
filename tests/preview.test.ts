@@ -309,17 +309,17 @@ test('whats-new card shows once per version, opens release notes, and persists d
 
   firstView.emit('btn-whats-new-notesclick')
   await settle()
-  assert.deepEqual(firstView.openedUrls, ['https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.2'])
+  assert.deepEqual(firstView.openedUrls, ['https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.3'])
 
   firstView.emit('btn-whats-new-dismissclick')
   await settle()
   assert.equal(firstView.whatsNewCard.hidden, true)
-  assert.equal(store.get('ui.whatsNewSeenVersion'), '0.2.2')
+  assert.equal(store.get('ui.whatsNewSeenVersion'), '0.2.3')
 
   const secondView = await mountPreview('2026-12-07T13:00:00', undefined, false, null, store)
   assert.equal(secondView.whatsNewCard.hidden, true)
 
-  store.set('ui.whatsNewSeenVersion', '0.2.1')
+  store.set('ui.whatsNewSeenVersion', '0.2.2')
   const upgradedView = await mountPreview('2026-12-07T13:00:00', undefined, false, null, store)
   assert.equal(upgradedView.whatsNewCard.hidden, false)
 })

@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.2.3] — 2026-12-24
+
+### Added
+- **Adaptive 5-Tier Usage Heatmap**: Switch seamlessly between Line, Bar, and Heatmap modes with automatic layout adaptation across ranges — unified date-label × 24h matrix for Today (1 row) and Week / Last 7D (7 rows) with range total & peak summary, full-width 7-column soft monthly calendar for Last 30D (click any day for inline 24h drill-down), 26-week / 53-week GitHub-style contribution wall with year switcher for All-Time, plus a Weekday × 24h rhythm view.
+- **Multi-Metric Heatmap Switching (`Tokens` / `Reqs` / `Cost`)**: Honest per-cell cost coverage with unpriced counts and unassigned day-aggregate token notices.
+
+### Changed
+- **Heatmap Visual Polish & High-Contrast Focus**: Added GitHub Primer-style subtle cell borders across all heatmap tiles, softened the 30D monthly tile palette (WCAG AA contrast in light & dark themes), and introduced a white-inner + green-outer double ring on Today and live-hour cells for crisp visibility over deep-blue levels.
+- **Narrow Sidebar Layout Stability (380px)**: Anchored the `Tokens | Reqs | Cost` segmented control to the top-right row across every range (preventing position jumps when switching metrics/ranges), tightened narrow header spacing so `Refresh` never wraps when `Full Insights ↗` is visible, and renamed the sync badge copy to `Synced` / `已同步`.
+- **First-Run Release Card (`v0.2.3`)**: Updated bilingual onboarding card highlights and release notes link.
+
+---
+
 ## [0.2.2] — 2026-12-24
 
 ### Changed
@@ -50,6 +63,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Private Local SQLite Ledger & Bounded Recovery Snapshots**: Transactional history retention in `~/.local/share/orca-usage-ledger/usage.sqlite` (`0700`/`0600`) with host-bounded v3 recovery snapshots and optional local Unix Domain Socket IPC (`src/usage-link.ts`).
 - **Zero Runtime Dependencies**: Pure Node.js (`>=22.18.0`, built-in `node:sqlite` and native TypeScript execution) with cross-platform CI (`macOS`, `Linux`, `Windows`).
 
+[0.2.3]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.3
 [0.2.2]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.2
 [0.2.1]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.0

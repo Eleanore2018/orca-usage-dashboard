@@ -17,11 +17,11 @@ const I18N_MESSAGES = {
     langToggleText: "EN",
     langToggleTitle: "切换到 English",
     langToggleAria: "切换界面语言为英文",
-    whatsNewTitle: "多模型用量看板 v0.2.2 更新",
+    whatsNewTitle: "多模型用量看板 v0.2.3 更新",
     whatsNewCloseAria: "关闭版本引导",
-    whatsNewItem1: "<strong>全新筛选抽屉与单行主栏</strong>：宽/窄侧栏始终单行不换行，展开即可按来源、场景与模型组合筛选，收起后以标签条展示已选条件并支持一键清空。",
-    whatsNewItem2: "<strong>权限再精简</strong>：移除未使用的工作区读取权限，仅保留插件自有存储与设置，全只读汇总本机 6 类 Agent（零外传）。",
-    whatsNewItem3: "<strong>中英文双语与下钻明细</strong>：随时点击右上角切换语言，点击模型或工作区行查看分支分布与分页日志，支持 <code>pricing.json</code> 自定义单价。",
+    whatsNewItem1: "<strong>全新自适应五档热力图</strong>：按周期自动切换今日 1×24、本周/近7天 每日×24h、近30天柔和月历与全历史 26/53 周贡献墙（支持年份与星期×24h作息视图）。",
+    whatsNewItem2: "<strong>Token / 请求 / 费用三指标切换</strong>：短周期显示合计与峰值摘要，今日与当前时段采用白内环+绿外环高辨识度高亮，点击任意日期下钻 24h 分时。",
+    whatsNewItem3: "<strong>窄侧栏稳态打磨</strong>：380px 窄侧栏顶栏始终单行不换行，指标切换栏固定右对齐不跳动，全只读汇总本机 6 类 Agent（零外传）。",
     whatsNewNotes: "查看发行说明 ↗",
     whatsNewDismiss: "知道了",
     rangeGroupAria: "时间范围",
@@ -247,11 +247,11 @@ const I18N_MESSAGES = {
     langToggleText: "中文",
     langToggleTitle: "Switch to 简体中文",
     langToggleAria: "Switch interface language to Chinese",
-    whatsNewTitle: "What's New in v0.2.2",
+    whatsNewTitle: "What's New in v0.2.3",
     whatsNewCloseAria: "Close release guide",
-    whatsNewItem1: "<strong>Refactored Filter Drawer &amp; Single-Row Toolbar</strong>: stays single-row across wide and narrow sidebars, with structured Source/Scope/Model filtering and collapsed active filter chips.",
-    whatsNewItem2: "<strong>Minimal Permissions</strong>: removed unused workspace read access, keeping only plugin-private storage &amp; settings across 6 local read-only agents (zero uploads).",
-    whatsNewItem3: "<strong>Bilingual UI &amp; Deep Drill-Down</strong>: switch EN/中文 anytime, click any model or workspace row for Git branches and paginated logs, or customize rates in <code>pricing.json</code>.",
+    whatsNewItem1: "<strong>Adaptive 5-Tier Usage Heatmap</strong>: auto-adapts across Today (1×24), Week/7D (daily × 24h), 30D soft monthly calendar, and All-Time 26w/53w GitHub wall with year switcher &amp; Weekday × 24h rhythm view.",
+    whatsNewItem2: "<strong>Tokens / Reqs / Cost Switching</strong>: adds short-range total &amp; peak summaries, high-contrast double-ring today/live highlights, and one-click 24h day drill-down.",
+    whatsNewItem3: "<strong>Rock-Solid Narrow Sidebar</strong>: keeps 380px header single-row and anchors heatmap metric controls to the top-right across all ranges, 100% local read-only.",
     whatsNewNotes: "Release Notes ↗",
     whatsNewDismiss: "Got it",
     rangeGroupAria: "Time range",
@@ -2921,8 +2921,8 @@ const whatsNewClose = document.getElementById("btn-whats-new-close");
 const whatsNewDismiss = document.getElementById("btn-whats-new-dismiss");
 const whatsNewNotes = document.getElementById("btn-whats-new-notes");
 const WHATS_NEW_KEY = "ui.whatsNewSeenVersion";
-const WHATS_NEW_VERSION = "0.2.2";
-const WHATS_NEW_URL = "https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.2";
+const WHATS_NEW_VERSION = "0.2.3";
+const WHATS_NEW_URL = "https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.3";
 const u = state.usage;
 let pending = false;
 let refreshing = false;

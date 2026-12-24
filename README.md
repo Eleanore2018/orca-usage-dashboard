@@ -9,7 +9,7 @@
 **Local-first, 100% read-only token & cost analytics plugin for [Orca](https://orca.so)**<br />
 Unify **Antigravity · Claude Code · Codex · OpenCode · Gemini CLI · pi** in one interactive sidebar panel.
 
-[![Release](https://img.shields.io/badge/release-v0.2.2-58a6ff?style=flat-square&labelColor=161b22)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.2)
+[![Release](https://img.shields.io/badge/release-v0.2.3-58a6ff?style=flat-square&labelColor=161b22)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.3)
 [![CI](https://img.shields.io/github/actions/workflow/status/Eleanore2018/orca-usage-dashboard/ci.yml?branch=main&style=flat-square&label=CI&labelColor=161b22)](https://github.com/Eleanore2018/orca-usage-dashboard/actions/workflows/ci.yml)
 [![Orca](https://img.shields.io/badge/Orca-%3E%3D1.4.248-1f6feb?style=flat-square&labelColor=161b22)](https://orca.so)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.18.0-3fb950?style=flat-square&labelColor=161b22)](https://nodejs.org)
@@ -57,8 +57,8 @@ Switching between six local AI coding agents fragments your spend, hides cache e
   </tr>
   <tr>
     <td width="33%" valign="top">
-      <strong>Model &amp; Git Branch Drill-Down</strong><br />
-      <sub>Inspect 24h intraday curves, multi-day trends, cache hit rates, per-workspace Git branch spend, and paginated request logs.</sub>
+      <strong>Adaptive Heatmaps &amp; Git Branch Drill-Down</strong><br />
+      <sub>Switch between Line, Bar, and adaptive 5-tier Heatmaps (24h strip, daily × 24h, 30D calendar, 53w wall &amp; weekday rhythm), plus per-workspace Git branch spend and paginated logs.</sub>
     </td>
     <td width="33%" valign="top">
       <strong>Bilingual EN / 中文 UI</strong><br />

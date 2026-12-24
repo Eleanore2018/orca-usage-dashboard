@@ -9,7 +9,7 @@
 **面向 [Orca](https://orca.so) 的本地优先、100% 只读多模型 Token 用量与费用参考插件**<br />
 在一个交互式侧栏面板中统一汇总 **Antigravity · Claude Code · Codex · OpenCode · Gemini CLI · pi** 用量。
 
-[![Release](https://img.shields.io/badge/release-v0.2.2-58a6ff?style=flat-square&labelColor=161b22)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.2)
+[![Release](https://img.shields.io/badge/release-v0.2.3-58a6ff?style=flat-square&labelColor=161b22)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.3)
 [![CI](https://img.shields.io/github/actions/workflow/status/Eleanore2018/orca-usage-dashboard/ci.yml?branch=main&style=flat-square&label=CI&labelColor=161b22)](https://github.com/Eleanore2018/orca-usage-dashboard/actions/workflows/ci.yml)
 [![Orca](https://img.shields.io/badge/Orca-%3E%3D1.4.248-1f6feb?style=flat-square&labelColor=161b22)](https://orca.so)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.18.0-3fb950?style=flat-square&labelColor=161b22)](https://nodejs.org)
@@ -57,8 +57,8 @@
   </tr>
   <tr>
     <td width="33%" valign="top">
-      <strong>模型与 Git 分支多维下钻</strong><br />
-      <sub>支持 24 小时分时曲线、多日趋势、缓存命中率、工作区与 Git 分支分布及冻结分页请求明细。</sub>
+      <strong>自适应热力图与 Git 分支下钻</strong><br />
+      <sub>支持折线、柱状与自适应五档热力图（分时条、每日×24h、30d 柔和月历、53 周贡献墙与星期作息），以及工作区 Git 分支分布与分页明细。</sub>
     </td>
     <td width="33%" valign="top">
       <strong>中英文双语 · 实时切换</strong><br />
