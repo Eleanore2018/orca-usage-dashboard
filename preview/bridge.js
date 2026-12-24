@@ -3,10 +3,18 @@ const filterButton = document.getElementById("filters");
 const options = document.getElementById("options");
 const refreshButton = document.getElementById("btn-usage-refresh");
 const external = document.getElementById("open-web");
+const whatsNewCard = document.getElementById("whats-new-card");
+const whatsNewClose = document.getElementById("btn-whats-new-close");
+const whatsNewDismiss = document.getElementById("btn-whats-new-dismiss");
+const whatsNewNotes = document.getElementById("btn-whats-new-notes");
+const WHATS_NEW_KEY = "ui.whatsNewSeenVersion";
+const WHATS_NEW_VERSION = "0.1.0";
+const WHATS_NEW_URL = "https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.1.0";
 const u = state.usage;
 let pending = false;
 let refreshing = false;
 let externalUrl = null;
+let whatsNewDismissing = false;
 
 function syncExternalButton(rawUrl) {
   const next = typeof rawUrl === "string" && /^https?:\/\//i.test(rawUrl.trim()) ? rawUrl.trim() : null;
@@ -128,11 +136,10 @@ async function loadUsage(force, silent = false) {
 bindUsage();
 // 仅在配置了有效 http/https 外部控制台地址时显示按钮；点击不传递筛选或会话数据。
 let opening = false;
-external?.addEventListener("click", async () => {
-  if (opening || !externalUrl) return;
+async function openExternalUrl(url) {
+  if (opening || !url) return;
   opening = true;
   const notice = document.getElementById("web-notice");
-  const url = externalUrl;
   notice.textContent = "";
   try {
     const result = await window.orca.shell.openExternal(url);
@@ -143,7 +150,31 @@ external?.addEventListener("click", async () => {
     notice.hidden = !notice.textContent;
     opening = false;
   }
-});
+}
+external?.addEventListener("click", () => { void openExternalUrl(externalUrl); });
+
+/** 版本首次打开时展示一次轻量引导卡，关闭后写入插件自有存储（不新增权限）。 */
+async function initWhatsNew() {
+  if (!whatsNewCard || typeof window.orca?.storage?.get !== "function") return;
+  try {
+    const seen = await window.orca.storage.get(WHATS_NEW_KEY);
+    if (seen !== WHATS_NEW_VERSION && !whatsNewDismissing) whatsNewCard.hidden = false;
+  } catch {
+    // 存储读取异常时静默跳过引导卡，不影响主用量看板。
+  }
+}
+function dismissWhatsNew() {
+  if (!whatsNewCard || whatsNewDismissing) return;
+  whatsNewDismissing = true;
+  whatsNewCard.hidden = true;
+  if (typeof window.orca?.storage?.set === "function") {
+    void Promise.resolve(window.orca.storage.set(WHATS_NEW_KEY, WHATS_NEW_VERSION)).catch(() => {});
+  }
+}
+whatsNewClose?.addEventListener("click", dismissWhatsNew);
+whatsNewDismiss?.addEventListener("click", dismissWhatsNew);
+whatsNewNotes?.addEventListener("click", () => { void openExternalUrl(WHATS_NEW_URL); });
+void initWhatsNew();
 filterButton.addEventListener("click", () => {
   options.hidden = !options.hidden;
   filterButton.setAttribute("aria-expanded", String(!options.hidden));

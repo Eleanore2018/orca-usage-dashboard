@@ -6,6 +6,12 @@ A **local-first, read-only** [Orca](https://orca.so) plugin that aggregates toke
 
 All source files and databases are opened **read-only**. No prompts, conversation transcripts, or usage metrics ever leave your machine.
 
+![Multi-Model Usage Dashboard Cover](./assets/cover.png)
+
+## Walkthrough
+
+![Interactive Walkthrough](./assets/demo.gif)
+
 ## Features
 
 - **Six local agent sources**: Antigravity, Claude Code, Codex, OpenCode, Gemini CLI, and pi — each toggleable independently in plugin settings.
@@ -30,7 +36,22 @@ All source files and databases are opened **read-only**. No prompts, conversatio
 
 ## Quick Start
 
-Requires **Orca** (`>=1.4.248`) and **Node.js** (`>=22.18.0`).
+Requires **Orca** (`>=1.4.248`) and **Node.js** (`>=22.18.0`). Zero configuration is required out of the box.
+
+### Install from GitHub (Recommended)
+
+```bash
+# 1. Install directly from GitHub (re-run with the printed --approve <fingerprint> on first install)
+orca plugin install Eleanore2018/orca-usage-dashboard
+
+# 2. Open the sidebar panel (or click the bottom status bar item)
+orca plugin open eleanore2018.multi-model-usage --panel multi-model-usage
+
+# Update later to the latest release
+orca plugin update eleanore2018.multi-model-usage
+```
+
+### Load from a Local Clone (Development)
 
 ```bash
 # 1. Validate plugin manifest

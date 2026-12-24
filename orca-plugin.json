@@ -4,6 +4,12 @@
   "name": "多模型用量看板",
   "version": "0.1.0",
   "description": "模型优先的本机 Agent 用量看板：汇总 Antigravity、Claude Code、Codex、OpenCode、Gemini CLI 与 pi 的 Token 用量。",
+  "cover": {
+    "path": "assets/cover.png",
+    "alt": "Multi-Model Usage Dashboard plugin for Orca showing 7-day token trends, cache hit rate, model breakdown, and status bar entry across 6 local AI coding agents."
+  },
+  "license": "MIT",
+  "repository": "https://github.com/Eleanore2018/orca-usage-dashboard",
   "engines": {
     "orca": ">=1.4.248"
   },

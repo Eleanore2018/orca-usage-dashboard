@@ -9,6 +9,35 @@ body:has(#usage-error-box:not(.hidden)) #usage-scan-meta::before { background:va
 #usage-scan-meta:not([title])::before { background:var(--text-muted); }
 main { padding:12px; }
 .tab-panel,.usage-stack { gap:12px; }
+.whats-new-card[hidden] { display:none; }
+.whats-new-card {
+  display:flex; flex-direction:column; gap:8px; padding:10px 12px;
+  background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--accent);
+  border-radius:var(--radius); font-size:12px; color:var(--text);
+}
+.whats-new-head { display:flex; align-items:center; gap:6px; min-width:0; }
+.whats-new-badge {
+  display:inline-flex; align-items:center; padding:1px 6px; border-radius:999px;
+  background:var(--accent-subtle); color:var(--accent-text);
+  font-family:var(--mono); font-size:11px; font-weight:600; flex-shrink:0;
+}
+.whats-new-title { font-size:12.5px; font-weight:600; flex:1; min-width:0; overflow-wrap:anywhere; }
+.whats-new-close {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:28px; min-height:28px; padding:0; border:1px solid transparent;
+  border-radius:var(--radius); background:transparent; color:var(--text-secondary);
+  font-size:16px; line-height:1; cursor:pointer; flex-shrink:0;
+}
+.whats-new-close:hover { background:var(--surface-hover); color:var(--text); }
+.whats-new-list { margin:0; padding-left:16px; display:flex; flex-direction:column; gap:4px; color:var(--text-secondary); line-height:1.45; }
+.whats-new-list strong { color:var(--text); font-weight:600; }
+.whats-new-list code {
+  font-family:var(--mono); font-size:11px; padding:0 4px; border-radius:4px;
+  background:var(--surface-subtle); border:1px solid var(--border-muted); color:var(--text);
+}
+.whats-new-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding-top:2px; }
+.whats-new-actions .btn { min-height:28px; }
+@media (pointer:coarse) { .whats-new-close,.whats-new-actions .btn { min-height:44px; min-width:44px; } }
 .usage-toolbar { justify-content:start; gap:8px; }
 .seg-item { padding:4px 10px; font-size:12px; }
 .seg-item,.source-pill,.btn { white-space:nowrap; }

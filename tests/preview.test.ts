@@ -14,7 +14,8 @@ async function mountPreview(
   initial: string,
   pageHandler?: (input: RequestPageInput) => Promise<unknown>,
   delayUpdate = false,
-  externalDashboardUrl: string | null = null
+  externalDashboardUrl: string | null = null,
+  storageMap?: Map<string, unknown>
 ) {
   let now = new Date(initial).getTime()
   const clock = class extends Date {
@@ -37,7 +38,7 @@ async function mountPreview(
   const listeners = new Map<string, () => void>()
   function element(id: string) {
     return {
-      innerHTML: '', textContent: '', hidden: id === 'open-web', classList: { add() {}, remove() {}, toggle() {} },
+      innerHTML: '', textContent: '', hidden: id === 'open-web' || id === 'whats-new-card', classList: { add() {}, remove() {}, toggle() {} },
       getAttribute: () => id, setAttribute() {}, removeAttribute() {}, querySelector: () => null,
       addEventListener: (name: string, fn: () => void) => listeners.set(id + name, fn)
     }
@@ -67,14 +68,20 @@ async function mountPreview(
       return { opened: true }
     }
   }
+  const storage = storageMap
+    ? {
+        async get(key: string) { return storageMap.has(key) ? storageMap.get(key) : null },
+        async set(key: string, value: unknown) { storageMap.set(key, value) }
+      }
+    : undefined
   runInNewContext(bundle, {
-    document, window: { ...node('win'), orca: { plugin, shell } }, Date: clock,
+    document, window: { ...node('win'), orca: { plugin, shell, storage } }, Date: clock,
     setTimeout(fn: () => void, ms: number) { timers.set(now + ms, fn); return now + ms },
     clearTimeout(id: number) { timers.delete(id) }
   })
   await settle()
   return {
-    html: () => node('usage-body').innerHTML, button: node('btn-usage-refresh'), openWebButton: node('open-web'), openedUrls, releaseRefresh, calls, timers,
+    html: () => node('usage-body').innerHTML, button: node('btn-usage-refresh'), openWebButton: node('open-web'), whatsNewCard: node('whats-new-card'), openedUrls, releaseRefresh, calls, timers,
     emit: (event: string) => listeners.get(event)!(),
     click(attr: string, value: string) {
       const target = {
@@ -230,4 +237,26 @@ test('external dashboard button stays hidden by default and opens configured htt
   configuredView.emit('open-webclick')
   await settle()
   assert.deepEqual(configuredView.openedUrls, ['http://127.0.0.1:9000/#usage'])
+})
+
+test('whats-new card shows once per version, opens release notes, and persists dismissal', async () => {
+  const store = new Map<string, unknown>()
+  const firstView = await mountPreview('2026-12-07T13:00:00', undefined, false, null, store)
+  assert.equal(firstView.whatsNewCard.hidden, false)
+
+  firstView.emit('btn-whats-new-notesclick')
+  await settle()
+  assert.deepEqual(firstView.openedUrls, ['https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.1.0'])
+
+  firstView.emit('btn-whats-new-dismissclick')
+  await settle()
+  assert.equal(firstView.whatsNewCard.hidden, true)
+  assert.equal(store.get('ui.whatsNewSeenVersion'), '0.1.0')
+
+  const secondView = await mountPreview('2026-12-07T13:00:00', undefined, false, null, store)
+  assert.equal(secondView.whatsNewCard.hidden, true)
+
+  store.set('ui.whatsNewSeenVersion', '0.0.9')
+  const upgradedView = await mountPreview('2026-12-07T13:00:00', undefined, false, null, store)
+  assert.equal(upgradedView.whatsNewCard.hidden, false)
 })

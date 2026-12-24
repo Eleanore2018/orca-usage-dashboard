@@ -16,6 +16,22 @@
     <button id="btn-usage-refresh" class="btn btn-default btn-sm">刷新</button>
   </header>
   <main id="panel-usage" class="tab-panel">
+    <section id="whats-new-card" class="whats-new-card" aria-labelledby="whats-new-title" hidden>
+      <div class="whats-new-head">
+        <span class="whats-new-badge">v0.1.0</span>
+        <strong id="whats-new-title" class="whats-new-title">欢迎使用多模型用量看板</strong>
+        <button id="btn-whats-new-close" type="button" class="whats-new-close" aria-label="关闭版本引导">×</button>
+      </div>
+      <ul class="whats-new-list">
+        <li><strong>点击底部状态栏</strong>随时唤起面板，汇总本机 6 类 Agent（全只读扫描）。</li>
+        <li><strong>点击模型或项目行</strong>下钻会话与 Git 分支分布，支持按天与分时趋势查看。</li>
+        <li>可在插件设置中逐项开关数据源，或通过本机 <code>pricing.json</code> 补充自定义单价。</li>
+      </ul>
+      <div class="whats-new-actions">
+        <button id="btn-whats-new-notes" type="button" class="btn btn-ghost btn-sm">查看发行说明 ↗</button>
+        <button id="btn-whats-new-dismiss" type="button" class="btn btn-default btn-sm">知道了</button>
+      </div>
+    </section>
     <div class="usage-toolbar">
       <div class="seg-group" role="group" aria-label="时间范围">
         <button class="seg-item active" data-usage-range="today">今天</button>

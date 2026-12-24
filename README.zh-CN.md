@@ -6,6 +6,12 @@
 
 所有来源文件与数据库均以**只读方式**打开，不上传、不写回任何来源文件，不采集对话正文。
 
+![多模型用量看板封面](./assets/cover.png)
+
+## 操作引导演示
+
+![操作引导演示](./assets/demo.gif)
+
 ## 核心能力
 
 - **六类本机来源**：Antigravity、Claude Code、Codex、OpenCode、Gemini CLI、pi，支持在插件设置中逐项开关。
@@ -30,7 +36,22 @@
 
 ## 快速开始
 
-环境要求：**Orca**（`>=1.4.248`）与 **Node.js**（`>=22.18.0`）。
+环境要求：**Orca**（`>=1.4.248`）与 **Node.js**（`>=22.18.0`）。开箱零配置即可使用。
+
+### 从 GitHub 一键安装（推荐）
+
+```bash
+# 1. 直接从 GitHub 安装（首次按提示附带 --approve <fingerprint> 确认权限）
+orca plugin install Eleanore2018/orca-usage-dashboard
+
+# 2. 打开侧栏面板（或直接点击底部状态栏入口）
+orca plugin open eleanore2018.multi-model-usage --panel multi-model-usage
+
+# 后续拉取最新版本更新
+orca plugin update eleanore2018.multi-model-usage
+```
+
+### 本地源码加载（开发调试）
 
 ```bash
 # 1. 校验插件清单
