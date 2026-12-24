@@ -5,7 +5,7 @@
 **Local-first, 100% read-only token & cost analytics plugin for [Orca](https://orca.so)**<br />
 Aggregating **Antigravity · Claude Code · Codex · OpenCode · Gemini CLI · pi** in one interactive sidebar panel.
 
-[![Release](https://img.shields.io/badge/release-v0.1.0-58a6ff?style=flat-square)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.1.0)
+[![Release](https://img.shields.io/badge/release-v0.2.0-58a6ff?style=flat-square)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.0)
 [![Orca](https://img.shields.io/badge/Orca-%3E%3D1.4.248-1f6feb?style=flat-square)](https://orca.so)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.18.0-3fb950?style=flat-square)](https://nodejs.org)
 [![Read-Only](https://img.shields.io/badge/sources-100%25%20read--only-2ea043?style=flat-square)](#supported-sources-all-read-only)
@@ -134,6 +134,7 @@ Once installed, open the sidebar dashboard in any of three ways:
 ## Features
 
 - **Six local agent sources**: Antigravity, Claude Code, Codex, OpenCode, Gemini CLI, and pi — each toggleable independently in plugin settings.
+- **Bilingual UI (English & 简体中文)**: Automatically follows Orca's UI language (`auto`), with a one-click `EN / 中文` toggle in the sidebar header and synced bottom status bar copy.
 - **Model-first & workspace-first analytics**: Breakdown by normalized model, agent source, workspace/project (with Git branch breakdown), hourly intraday trend, daily trend, and paginated request details.
 - **Exact token accounting invariant**:
   `totalTokens = inputTokens + cacheWriteTokens + outputTokens + reasoningTokens`
@@ -157,6 +158,7 @@ Once installed, open the sidebar dashboard in any of three ways:
 
 ### Plugin Settings (`orca-plugin.json`)
 
+- `language` (`"auto" | "en" | "zh-CN"`, default `"auto"`): Display language for the sidebar UI and bottom status bar (`auto` follows Orca's UI locale; can also be toggled directly from the sidebar header).
 - `sources.<source>.enabled` (`boolean`, default `true`): Enable or disable each of the 6 sources individually (`antigravity`, `claude`, `codex`, `opencode`, `gemini`, `pi`).
 - `externalDashboardUrl` (`string`, default `""`): Optional `http://` or `https://` URL for an external web console. When empty, the "Full Insights" button in the sidebar stays hidden.
 
@@ -218,10 +220,10 @@ Example `~/.config/multi-model-usage/pricing.json` (USD per 1M tokens, or CNY wi
 
 ## Development & Testing
 
-The sidebar UI (`preview/renderer.js`, `preview/pagination.js`, `preview/bridge.js`) is self-contained and bundled into `preview/usage.js` with zero external dependencies.
+The sidebar UI (`preview/i18n.js`, `preview/renderer.js`, `preview/pagination.js`, `preview/bridge.js`) is self-contained and bundled into `preview/usage.js` with zero external dependencies.
 
 ```bash
-# Rebuild the sidebar bundle after editing preview/renderer.js, pagination.js, or bridge.js
+# Rebuild the sidebar bundle after editing preview/i18n.js, renderer.js, pagination.js, or bridge.js
 npm run build:preview
 
 # Run Node.js unit test suite

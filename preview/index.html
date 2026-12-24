@@ -11,21 +11,22 @@
 </head>
 <body>
   <header>
-    <h1><svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" fill="none"><rect width="20" height="20" rx="5" fill="#0969da"/><path d="M5 14V10M10 14V5M15 14V8" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>用量洞察</h1>
+    <h1><svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" fill="none"><rect width="20" height="20" rx="5" fill="#0969da"/><path d="M5 14V10M10 14V5M15 14V8" stroke="white" stroke-width="2" stroke-linecap="round"/></svg><span id="usage-title-text">用量洞察</span></h1>
     <span id="usage-scan-meta" class="mono muted">连接中…</span>
+    <button id="btn-usage-lang" type="button" class="btn btn-ghost btn-sm lang-toggle-btn" title="切换到 English" aria-label="切换界面语言为英文">EN</button>
     <button id="btn-usage-refresh" class="btn btn-default btn-sm">刷新</button>
   </header>
   <main id="panel-usage" class="tab-panel">
     <section id="whats-new-card" class="whats-new-card" aria-labelledby="whats-new-title" hidden>
       <div class="whats-new-head">
-        <span class="whats-new-badge">v0.1.0</span>
-        <strong id="whats-new-title" class="whats-new-title">欢迎使用多模型用量看板</strong>
+        <span class="whats-new-badge">v0.2.0</span>
+        <strong id="whats-new-title" class="whats-new-title">多模型用量看板 v0.2.0 更新</strong>
         <button id="btn-whats-new-close" type="button" class="whats-new-close" aria-label="关闭版本引导">×</button>
       </div>
       <ul class="whats-new-list">
-        <li><strong>点击底部状态栏</strong>随时唤起面板，汇总本机 6 类 Agent（全只读扫描）。</li>
-        <li><strong>点击模型或项目行</strong>下钻会话与 Git 分支分布，支持按天与分时趋势查看。</li>
-        <li>可在插件设置中逐项开关数据源，或通过本机 <code>pricing.json</code> 补充自定义单价。</li>
+        <li id="whats-new-item-1"><strong>现已支持中英文双语</strong>：默认跟随 Orca 界面语言，也可点击右上角语言按钮或在插件设置中随时切换。</li>
+        <li id="whats-new-item-2"><strong>点击底部状态栏</strong>随时唤起面板，全只读汇总本机 6 类 Agent（不上传对话与指标）。</li>
+        <li id="whats-new-item-3"><strong>点击模型或工作区行</strong>下钻分支分布与分页明细，支持在 <code>pricing.json</code> 补充自定义单价。</li>
       </ul>
       <div class="whats-new-actions">
         <button id="btn-whats-new-notes" type="button" class="btn btn-ghost btn-sm">查看发行说明 ↗</button>
@@ -33,7 +34,7 @@
       </div>
     </section>
     <div class="usage-toolbar">
-      <div class="seg-group" role="group" aria-label="时间范围">
+      <div id="usage-range-group" class="seg-group" role="group" aria-label="时间范围">
         <button class="seg-item active" data-usage-range="today">今天</button>
         <button class="seg-item" data-usage-range="week">本周</button>
         <button class="seg-item" data-usage-range="7d">近 7 天</button>
@@ -42,7 +43,7 @@
       </div>
       <button id="filters" class="btn btn-default btn-sm" aria-controls="options" aria-expanded="false">筛选</button>
       <div id="options" hidden>
-        <div class="seg-group" role="group" aria-label="工作场景">
+        <div id="usage-scope-group" class="seg-group" role="group" aria-label="工作场景">
           <button class="seg-item active" data-usage-scope="all">全部</button>
           <button class="seg-item" data-usage-scope="coding">研发仓库</button>
           <button class="seg-item" data-usage-scope="bot">自动化 Bot</button>

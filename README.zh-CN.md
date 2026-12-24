@@ -5,7 +5,7 @@
 **面向 [Orca](https://orca.so) 的本地优先、100% 只读多模型 Token 用量与费用参考插件**<br />
 在一个交互式侧栏面板中统一汇总 **Antigravity · Claude Code · Codex · OpenCode · Gemini CLI · pi** 用量。
 
-[![Release](https://img.shields.io/badge/release-v0.1.0-58a6ff?style=flat-square)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.1.0)
+[![Release](https://img.shields.io/badge/release-v0.2.0-58a6ff?style=flat-square)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.0)
 [![Orca](https://img.shields.io/badge/Orca-%3E%3D1.4.248-1f6feb?style=flat-square)](https://orca.so)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.18.0-3fb950?style=flat-square)](https://nodejs.org)
 [![Read-Only](https://img.shields.io/badge/来源读取-100%25%20只读-2ea043?style=flat-square)](#六类来源全部只读)
@@ -134,6 +134,7 @@ orca plugin dev unload .
 ## 核心能力
 
 - **六类本机来源**：Antigravity、Claude Code、Codex、OpenCode、Gemini CLI、pi，支持在插件设置中逐项开关。
+- **中英文双语界面**：默认自动跟随 Orca 界面语言（`auto`），同时支持在侧栏右上角一键切换 `EN / 中文` 或在插件设置中固定语言，底部状态栏实时联动。
 - **模型优先与工作区下钻**：支持按模型、来源、工作区（含 Git 分支分布）、今日/单日 24 小时分时趋势、多日趋势与冻结分页请求明细查看。
 - **统一 Token 恒等式**：
   `totalTokens = inputTokens + cacheWriteTokens + outputTokens + reasoningTokens`
@@ -157,6 +158,7 @@ orca plugin dev unload .
 
 ### 插件设置（`orca-plugin.json`）
 
+- `language`（`"auto" | "en" | "zh-CN"`，默认 `"auto"`）：侧栏界面与底部状态栏语言；`auto` 自动跟随 Orca 语言，也可在侧栏右上角按钮一键切换。
 - `sources.<source>.enabled`（`boolean`，默认 `true`）：分别启停 `antigravity`、`claude`、`codex`、`opencode`、`gemini`、`pi`。
 - `externalDashboardUrl`（`string`，默认 `""`）：可选外部网页控制台地址（仅接受 `http://` / `https://`）；留空时侧栏隐藏「完整洞察 ↗」按钮。
 
@@ -218,7 +220,7 @@ orca plugin dev unload .
 
 ## 开发与测试
 
-侧栏前端代码（`preview/renderer.js`、`preview/pagination.js`、`preview/bridge.js`）已在仓库内完全自包含，修改后执行打包脚本即可更新 `preview/usage.js`：
+侧栏前端代码（`preview/i18n.js`、`preview/renderer.js`、`preview/pagination.js`、`preview/bridge.js`）已在仓库内完全自包含，修改后执行打包脚本即可更新 `preview/usage.js`：
 
 ```bash
 # 重新打包侧栏脚本

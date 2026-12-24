@@ -1,9 +1,9 @@
 {
   "manifestVersion": 2,
   "id": "multi-model-usage",
-  "name": "多模型用量看板",
-  "version": "0.1.0",
-  "description": "模型优先的本机 Agent 用量看板：汇总 Antigravity、Claude Code、Codex、OpenCode、Gemini CLI 与 pi 的 Token 用量。",
+  "name": "Multi-Model Usage Dashboard",
+  "version": "0.2.0",
+  "description": "Local-first, read-only token & cost analytics across Antigravity, Claude Code, Codex, OpenCode, Gemini CLI, and pi.",
   "cover": {
     "path": "assets/cover.png",
     "alt": "Multi-Model Usage Dashboard plugin for Orca showing 7-day token trends, cache hit rate, model breakdown, and status bar entry across 6 local AI coding agents."
@@ -20,17 +20,17 @@
     "statusBarItems": [
       {
         "id": "usage-today",
-        "text": "今日 0 tokens",
+        "text": "Today 0 tokens",
         "icon": "bar-chart-3",
         "tone": "neutral",
-        "tooltip": "多模型用量看板：今天的 Token 总数（点击查看）",
+        "tooltip": "Multi-Model Usage Dashboard: Today's token total (click to view)",
         "command": "multi-model-usage.open"
       }
     ],
     "panels": [
       {
         "id": "multi-model-usage",
-        "title": "多模型用量看板",
+        "title": "Multi-Model Usage Dashboard",
         "icon": "bar-chart-3",
         "entry": "preview/index.html",
         "ui": "html"
@@ -39,60 +39,68 @@
     "commands": [
       {
         "id": "multi-model-usage.open",
-        "title": "打开多模型用量看板"
+        "title": "Open Multi-Model Usage Dashboard"
       },
       {
         "id": "multi-model-usage.refresh",
-        "title": "刷新多模型用量"
+        "title": "Refresh Multi-Model Usage"
       }
     ],
     "settings": [
       {
+        "key": "language",
+        "title": "Display Language",
+        "description": "Interface and status bar language: auto (follow Orca UI language), en (English), or zh-CN (简体中文).",
+        "type": "string",
+        "enum": ["auto", "en", "zh-CN"],
+        "default": "auto"
+      },
+      {
         "key": "sources.antigravity.enabled",
-        "title": "启用 Antigravity",
-        "description": "读取本机 Antigravity 会话用量。",
+        "title": "Enable Antigravity",
+        "description": "Read local Antigravity session usage (read-only).",
         "type": "boolean",
         "default": true
       },
       {
         "key": "sources.claude.enabled",
-        "title": "启用 Claude Code",
-        "description": "读取本机 Claude Code 会话用量。",
+        "title": "Enable Claude Code",
+        "description": "Read local Claude Code session usage (read-only).",
         "type": "boolean",
         "default": true
       },
       {
         "key": "sources.codex.enabled",
-        "title": "启用 Codex",
-        "description": "读取本机 Codex 会话用量。",
+        "title": "Enable Codex",
+        "description": "Read local Codex session usage (read-only).",
         "type": "boolean",
         "default": true
       },
       {
         "key": "sources.opencode.enabled",
-        "title": "启用 OpenCode",
-        "description": "读取本机 OpenCode 数据库用量。",
+        "title": "Enable OpenCode",
+        "description": "Read local OpenCode database usage (read-only).",
         "type": "boolean",
         "default": true
       },
       {
         "key": "sources.gemini.enabled",
-        "title": "启用 Gemini CLI",
-        "description": "读取本机 Gemini CLI 会话用量。",
+        "title": "Enable Gemini CLI",
+        "description": "Read local Gemini CLI session usage (read-only).",
         "type": "boolean",
         "default": true
       },
       {
         "key": "sources.pi.enabled",
-        "title": "启用 pi",
-        "description": "读取本机 pi 会话用量。",
+        "title": "Enable pi",
+        "description": "Read local pi session usage (read-only).",
         "type": "boolean",
         "default": true
       },
       {
         "key": "externalDashboardUrl",
-        "title": "外部洞察网页地址（可选）",
-        "description": "可选：配置外部用量控制台 URL（仅支持 http/https）；留空时隐藏「完整洞察」按钮。",
+        "title": "External Insights URL (Optional)",
+        "description": "Optional http:// or https:// URL for an external web console. Leave empty to hide the Full Insights button.",
         "type": "string",
         "default": ""
       }

@@ -4,6 +4,7 @@ header, h1 { display:flex; align-items:center; gap:8px; }
 header { padding:11px 13px; border-bottom:1px solid var(--border); background:var(--surface); }
 h1 { margin:0 auto 0 0; font-size:15px; letter-spacing:.02em; }
 #usage-scan-meta { font-size:11px; white-space:nowrap; }
+.lang-toggle-btn { padding:3px 7px; font-size:11px; font-weight:600; min-width:34px; text-align:center; }
 #usage-scan-meta::before { content:""; display:inline-block; width:6px; height:6px; background:var(--ok); border-radius:50%; margin-right:5px; vertical-align:2px; }
 body:has(#usage-error-box:not(.hidden)) #usage-scan-meta::before { background:var(--warn); }
 #usage-scan-meta:not([title])::before { background:var(--text-muted); }
@@ -83,6 +84,7 @@ main { padding:12px; }
 .page-nav .btn:focus-visible,.page-head .btn:focus-visible { opacity:1; outline:2px solid var(--accent); outline-offset:-2px; }
 .page-warning,#web-notice { font-size:12px; line-height:1.5; padding:6px 10px; overflow-wrap:anywhere; }
 .page-warning { border-left:3px solid var(--warn); }
+.gh-table td[data-col="session"],
 .gh-table td[data-label="会话"] { white-space:normal; overflow-wrap:anywhere; }
 @media (pointer:coarse) { .page-nav .btn,.page-head .btn { min-height:44px; } }
 .subtab-bar { gap:1px; }
@@ -126,9 +128,12 @@ main { padding:12px; }
   .gh-table tr.clickable:has(.share-box) td:has(.share-box) { grid-area:1/2; justify-content:end; font-size:12px; color:var(--text); }
   .gh-table tr.clickable:has(.share-box) td:is(:first-child,:has(.share-box))::before { display:none; }
   .gh-table tr.clickable:has(.share-box) td:not(:first-child,:has(.share-box)) { display:none; }
+  .gh-table tr.clickable:has(.share-box) td[data-col="requests"],
+  .gh-table tr.clickable:has(.share-box) td[data-col="cost"],
   .gh-table tr.clickable:has(.share-box) td[data-label="请求数"],
   .gh-table tr.clickable:has(.share-box) td[data-label="回合数"],
   .gh-table tr.clickable:has(.share-box) td[data-label="等价参考"] { display:flex; justify-content:start; gap:6px; }
+  .gh-table tr.clickable:has(.share-box) td[data-col="cost"],
   .gh-table tr.clickable:has(.share-box) td[data-label="等价参考"] { justify-content:end; }
   .gh-table tr.clickable:has(.share-box) .cell-sub { margin:0; }
   .gh-table tr.clickable:has(.share-box) td:first-child .cell-sub { display:none; }

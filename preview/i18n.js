@@ -1,0 +1,509 @@
+// 侧栏中英文词典与语言解析（零依赖；默认跟随 Orca 宿主 locale，支持设置项与侧栏按钮切换）。
+const LANG_STORAGE_KEY = "multi_model_usage_lang";
+const HOST_LOCALE_STORAGE_KEY = "ui.hostLocale";
+const LANGUAGE_SETTING_KEY = "language";
+
+const I18N_MESSAGES = {
+  "zh-CN": {
+    pageTitle: "多模型用量看板",
+    headerTitle: "用量洞察",
+    connecting: "连接中…",
+    notLoaded: "未加载",
+    refresh: "刷新",
+    refreshing: "刷新中",
+    langToggleText: "EN",
+    langToggleTitle: "切换到 English",
+    langToggleAria: "切换界面语言为英文",
+    whatsNewTitle: "多模型用量看板 v0.2.0 更新",
+    whatsNewCloseAria: "关闭版本引导",
+    whatsNewItem1: "<strong>现已支持中英文双语</strong>：默认跟随 Orca 界面语言，也可点击右上角语言按钮或在插件设置中随时切换。",
+    whatsNewItem2: "<strong>点击底部状态栏</strong>随时唤起面板，全只读汇总本机 6 类 Agent（不上传对话与指标）。",
+    whatsNewItem3: "<strong>点击模型或工作区行</strong>下钻分支分布与分页明细，支持在 <code>pricing.json</code> 补充自定义单价。",
+    whatsNewNotes: "查看发行说明 ↗",
+    whatsNewDismiss: "知道了",
+    rangeGroupAria: "时间范围",
+    rangeToday: "今天",
+    rangeWeek: "本周",
+    range7d: "近 7 天",
+    range30d: "近 30 天",
+    rangeAll: "全部",
+    filter: "筛选",
+    filtered: "已筛选",
+    scopeGroupAria: "工作场景",
+    scopeAll: "全部",
+    scopeCoding: "研发仓库",
+    scopeBot: "自动化 Bot",
+    modelSearchPlaceholder: "过滤模型…",
+    modelSearchAria: "搜索模型",
+    sourceFilterAria: "来源筛选",
+    openWeb: "完整洞察 ↗",
+    reset: "重置",
+    loadingLocalUsage: "正在读取本机用量…",
+    notLoadedYet: "尚未加载用量数据",
+    retry: "重试",
+    scanSharedShort: "共享 · {time}",
+    scanSharedTitle: "Orca 共享 · {stamp} · {count} 条",
+    loadFailedPrefix: "用量洞察加载失败：",
+    partialScanErrorPrefix: "部分扫描异常（保留上次缓存）：",
+    errTooLarge: "数据量较大，请缩小筛选范围",
+    errReadFailed: "暂时无法读取数据，请重试",
+    srcReadFailed: "读取失败",
+    srcAggregateOnly: "仅汇总",
+    allSources: "全部来源",
+    noDataSourcesTitle: "无可用记录：{names}",
+    noDataSourcesCount: "· {count} 无数据",
+    listSep: "、",
+    openWebCancelled: "已取消打开网页",
+    openWebFallback: "请在浏览器打开 {url}",
+    catCoding: "仓库",
+    catBot: "Bot",
+    catGeneral: "通用",
+    costReported: "实报",
+    costEstimated: "参考估算",
+    costUnpriced: "订阅/未计价",
+    pulseAria: "核心用量指标",
+    kpiTotalTokens: "总 Token",
+    kpiReuseAndNew: "复用 {cached} · 新增 {net}",
+    kpiCacheHitRate: "缓存命中率",
+    kpiCacheHitSub: "命中 {cached} / {input}",
+    kpiRequests: "请求回合数",
+    kpiScopeSplit: "仓库 {coding}% · Bot {bot}%",
+    kpiActiveModels: "当前场景共 {count} 个活跃模型",
+    kpiRefCost: "费用参考",
+    kpiUnpriced: "未计价",
+    kpiCostCovered: "覆盖 {pct}% · {unpriced} 条未计价",
+    kpiNoPricedRecords: "当前没有可计价记录",
+    chartModeAria: "图表形态",
+    chartLine: "折线",
+    chartBar: "柱状",
+    otherModel: "其他",
+    tipClickFocused: "当前已聚焦 · 再次点击退出",
+    tipClickFocus24h: "点击聚焦当日 24h 分时",
+    tipCurrentHourHint: "当前时段进行中 · 实时累计至 {hour}:00",
+    tipAriaTotal: "{title} 总计 {total}",
+    trendLineAria: "趋势折线图",
+    hourlyLineAria: "{date} 24 小时分时趋势折线图",
+    dailyLineAria: "每日 Token 消耗趋势折线图",
+    turnsCount: "{count} 回合",
+    unassignedHourly: "另有 {tokens} Token 仅有汇总，未分配到小时",
+    shareOfRange: "占当前周期 {pct}%",
+    vsDailyAvg: "较日均 {pct}%",
+    peakLabel: "峰值 {label} ({tokens})",
+    liveHourTooltip: "当前进行中时段实时累计至右端点整点刻度",
+    liveHourInline: "进行中 {label} ({tokens})",
+    liveHourToday: "进行中 {label} → {tick}点 ({tokens})",
+    futureHourTip: "{date} {label} · 尚未到达该时段",
+    liveHourSuffix: "（进行中）",
+    hourBarTip: "{date} {label}{suffix} · {total} ({count} 次)",
+    hourlyTitle: "24 小时分时分布",
+    exitDayFocus: "× 退出单日聚焦",
+    legendHoverTitle: "悬浮高亮曲线 · 点击下钻查看 {model} 详情",
+    legendTotalTitle: "淡蓝面积与虚线轮廓表示所有模型总消耗",
+    legendTotal: "总计",
+    todayHourlyTitle: "今日分时趋势",
+    dailyTrendTitle: "每日趋势",
+    dailyTrendWithDays: "每日趋势（{days} 天）",
+    dailyTrendEmpty: "当前筛选下暂无按天趋势数据。",
+    dailyBarTip: "{date} · 总计 {total} ({count} 次)",
+    dailyTrendFocusedHint: "已聚焦选中日，可直接点选其他日期对比",
+    dailyTrendDefaultHint: "悬浮看明细 · 点击任意日期展开当日 24 小时分时",
+    colTime: "时间",
+    colSource: "来源",
+    colModel: "模型",
+    colWorkspace: "工作区",
+    colSession: "会话",
+    colToken: "Token",
+    colRefCost: "等价参考",
+    colShare: "占比",
+    colRequests: "请求",
+    colRequestsCount: "请求数",
+    colTurns: "回合",
+    colTurnsCount: "回合数",
+    colBranch: "分支",
+    colTotalToken: "总 Token",
+    colTotalTokenShare: "总 Token / 占比",
+    colInputCache: "输入 / 缓存命中",
+    colInputCacheShort: "输入 / 命中率",
+    colOutputReasoning: "输出 / 推理",
+    colLastActive: "最近活跃",
+    colTokenShare: "Token / 占比",
+    aggOnlySuffix: " · 仅汇总",
+    inOutSub: "入 {input} · 出 {output}",
+    backToModels: "← 返回模型排行",
+    backToProjects: "← 返回工作区",
+    back: "← 返回",
+    noModelRecords: "当前筛选下无该模型记录。",
+    mergedFrom: "合并自 {models}",
+    lastActivePrefix: "最近活跃 {time}",
+    detailTotalWithShare: "总计 <strong>{total}</strong>（{share}%）",
+    detailTotalOnly: "总计 <strong>{total}</strong>",
+    detailInputWithHit: "输入 {input}（命中 {hit}%）",
+    detailOutputReasoning: "输出 {output} · 推理 {reasoning}",
+    detailTurnsProjects: "{turns} 回合 · {projects} 工作区",
+    detailRefCost: "等价参考 {cost}",
+    bySourceTitle: "按来源分布",
+    byWorkspaceBranchTitle: "按工作区与分支",
+    modelRequestsTitle: "逐笔请求明细（共 {total} 条）",
+    projectDetailTitle: "工作区详情",
+    noProjectRecords: "当前筛选下无该工作区记录。",
+    modelsAndBranchesCount: "{models} 模型 · {branches} 分支",
+    projectModelsTitle: "该工作区模型消耗构成",
+    clickModelDrill: "点击模型可继续下钻",
+    noData: "无数据",
+    gitBranchesTitle: "Git 分支消耗排行",
+    noBranchData: "无分支数据",
+    projectRequestsTitle: "该工作区请求明细（共 {total} 条）",
+    emptyModels: "当前筛选下暂无模型用量。",
+    hitSub: "命中 {pct}%",
+    reasoningSub: "推理 {tokens}",
+    workspaceCountSub: "{count} 工作区",
+    emptyProjects: "当前筛选下暂无工作区记录。",
+    etcSuffix: " 等",
+    subviewAria: "用量明细维度",
+    subviewModels: "按模型",
+    subviewProjects: "按工作区",
+    subviewRequests: "请求明细",
+    subviewModelsHint: "点击表头排序 · 点击模型行下钻详情",
+    subviewProjectsHint: "点击工作区行查看内部模型与分支构成",
+    subviewRequestsHint: "按时间倒序",
+    tipFutureBody: "尚未到达该时段",
+    tipEmptyBody: "该时段无调用记录",
+    tipFutureHead: "未到时段",
+    tipTotalCalls: "{total} · {count} 次",
+    pageLoadingInit: "正在读取明细…",
+    pageLoading: "正在加载…",
+    pageFirst: "首页",
+    pagePrev: "上一页",
+    pageNext: "下一页",
+    pageLast: "末页",
+    pageReload: "重新加载首页",
+    pageNavTopAria: "明细翻页顶部",
+    pageNavBottomAria: "明细翻页底部",
+    pageSummary: "第 {page} / {last} 页 · 共 {total} 条",
+    pageEmpty: "暂无请求记录",
+    pageExpiredError: "明细已过期，请重新加载首页。",
+    pageLoadError: "明细加载失败，请重试。",
+    pageTextClipped: "部分文本过长，已缩短显示。数值和条数完整。",
+  },
+  en: {
+    pageTitle: "Multi-Model Usage Dashboard",
+    headerTitle: "Usage Insights",
+    connecting: "Connecting…",
+    notLoaded: "Not loaded",
+    refresh: "Refresh",
+    refreshing: "Refreshing",
+    langToggleText: "中文",
+    langToggleTitle: "Switch to 简体中文",
+    langToggleAria: "Switch interface language to Chinese",
+    whatsNewTitle: "What's New in v0.2.0",
+    whatsNewCloseAria: "Close release guide",
+    whatsNewItem1: "<strong>Bilingual English &amp; Chinese UI</strong>: automatically follows Orca's language, with one-click toggle in the header or plugin settings.",
+    whatsNewItem2: "<strong>Click the bottom status bar</strong> anytime to open the panel across 6 local read-only agents (zero uploads).",
+    whatsNewItem3: "<strong>Click any model or workspace row</strong> to drill into Git branches and paginated logs, or add custom rates in <code>pricing.json</code>.",
+    whatsNewNotes: "Release Notes ↗",
+    whatsNewDismiss: "Got it",
+    rangeGroupAria: "Time range",
+    rangeToday: "Today",
+    rangeWeek: "Week",
+    range7d: "7D",
+    range30d: "30D",
+    rangeAll: "All",
+    filter: "Filters",
+    filtered: "Filtered",
+    scopeGroupAria: "Workspace scope",
+    scopeAll: "All",
+    scopeCoding: "Coding",
+    scopeBot: "Bot",
+    modelSearchPlaceholder: "Filter model…",
+    modelSearchAria: "Filter models",
+    sourceFilterAria: "Source filter",
+    openWeb: "Full Insights ↗",
+    reset: "Reset",
+    loadingLocalUsage: "Loading local usage…",
+    notLoadedYet: "Usage data not loaded yet",
+    retry: "Retry",
+    scanSharedShort: "Synced · {time}",
+    scanSharedTitle: "Orca synced · {stamp} · {count} events",
+    loadFailedPrefix: "Failed to load usage insights: ",
+    partialScanErrorPrefix: "Partial scan error (showing cached data): ",
+    errTooLarge: "Too much data for this range — narrow filters",
+    errReadFailed: "Unable to load usage data right now. Please retry.",
+    srcReadFailed: "Read failed",
+    srcAggregateOnly: "Aggregate only",
+    allSources: "All sources",
+    noDataSourcesTitle: "No records: {names}",
+    noDataSourcesCount: "· {count} empty",
+    listSep: ", ",
+    openWebCancelled: "Cancelled opening browser",
+    openWebFallback: "Open in browser: {url}",
+    catCoding: "Repo",
+    catBot: "Bot",
+    catGeneral: "General",
+    costReported: "Reported",
+    costEstimated: "Estimated",
+    costUnpriced: "Unpriced",
+    pulseAria: "Core usage metrics",
+    kpiTotalTokens: "Total Tokens",
+    kpiReuseAndNew: "Cached {cached} · New {net}",
+    kpiCacheHitRate: "Cache Hit Rate",
+    kpiCacheHitSub: "Hit {cached} / {input}",
+    kpiRequests: "Turns",
+    kpiScopeSplit: "Repo {coding}% · Bot {bot}%",
+    kpiActiveModels: "{count} active models in scope",
+    kpiRefCost: "Est. Cost",
+    kpiUnpriced: "Unpriced",
+    kpiCostCovered: "{pct}% priced · {unpriced} unpriced",
+    kpiNoPricedRecords: "No priced records in range",
+    chartModeAria: "Chart mode",
+    chartLine: "Line",
+    chartBar: "Bar",
+    otherModel: "Other",
+    tipClickFocused: "Focused · click again to exit",
+    tipClickFocus24h: "Click to inspect 24h breakdown",
+    tipCurrentHourHint: "In progress · live through {hour}:00",
+    tipAriaTotal: "{title} total {total}",
+    trendLineAria: "Trend line chart",
+    hourlyLineAria: "{date} 24-hour trend chart",
+    dailyLineAria: "Daily token usage trend chart",
+    turnsCount: "{count} turns",
+    unassignedHourly: "+{tokens} aggregate-only tokens without hourly timestamps",
+    shareOfRange: "{pct}% of range",
+    vsDailyAvg: "{pct}% vs avg",
+    peakLabel: "Peak {label} ({tokens})",
+    liveHourTooltip: "Current hour accumulating live toward the right tick",
+    liveHourInline: "Live {label} ({tokens})",
+    liveHourToday: "Live {label} → {tick}:00 ({tokens})",
+    futureHourTip: "{date} {label} · Upcoming hour",
+    liveHourSuffix: " (Live)",
+    hourBarTip: "{date} {label}{suffix} · {total} ({count} reqs)",
+    hourlyTitle: "24h Hourly Breakdown",
+    exitDayFocus: "× Exit day focus",
+    legendHoverTitle: "Hover to highlight · click to inspect {model}",
+    legendTotalTitle: "Shaded area & dashed line show total across all models",
+    legendTotal: "Total",
+    todayHourlyTitle: "Today Hourly Trend",
+    dailyTrendTitle: "Daily Trend",
+    dailyTrendWithDays: "Daily Trend ({days}d)",
+    dailyTrendEmpty: "No daily trend data for current filters.",
+    dailyBarTip: "{date} · Total {total} ({count} reqs)",
+    dailyTrendFocusedHint: "Day focused — click another day to compare",
+    dailyTrendDefaultHint: "Hover for details · click any day for 24h view",
+    colTime: "Time",
+    colSource: "Source",
+    colModel: "Model",
+    colWorkspace: "Workspace",
+    colSession: "Session",
+    colToken: "Tokens",
+    colRefCost: "Est. Cost",
+    colShare: "Share",
+    colRequests: "Reqs",
+    colRequestsCount: "Requests",
+    colTurns: "Turns",
+    colTurnsCount: "Turns",
+    colBranch: "Branch",
+    colTotalToken: "Total Tokens",
+    colTotalTokenShare: "Tokens / Share",
+    colInputCache: "Input / Cache",
+    colInputCacheShort: "Input / Hit",
+    colOutputReasoning: "Output / Reason",
+    colLastActive: "Last Active",
+    colTokenShare: "Tokens / Share",
+    aggOnlySuffix: " · Agg",
+    inOutSub: "In {input} · Out {output}",
+    backToModels: "← Back to Models",
+    backToProjects: "← Back to Workspaces",
+    back: "← Back",
+    noModelRecords: "No records for this model under current filters.",
+    mergedFrom: "Merged from {models}",
+    lastActivePrefix: "Last active {time}",
+    detailTotalWithShare: "Total <strong>{total}</strong> ({share}%)",
+    detailTotalOnly: "Total <strong>{total}</strong>",
+    detailInputWithHit: "Input {input} (hit {hit}%)",
+    detailOutputReasoning: "Output {output} · Reasoning {reasoning}",
+    detailTurnsProjects: "{turns} turns · {projects} workspaces",
+    detailRefCost: "Est. Cost {cost}",
+    bySourceTitle: "By Source",
+    byWorkspaceBranchTitle: "By Workspace & Branch",
+    modelRequestsTitle: "Request Details ({total} total)",
+    projectDetailTitle: "Workspace Details",
+    noProjectRecords: "No records for this workspace under current filters.",
+    modelsAndBranchesCount: "{models} models · {branches} branches",
+    projectModelsTitle: "Models in Workspace",
+    clickModelDrill: "Click a model to drill in",
+    noData: "No data",
+    gitBranchesTitle: "Git Branches",
+    noBranchData: "No branch data",
+    projectRequestsTitle: "Workspace Requests ({total} total)",
+    emptyModels: "No model usage for current filters.",
+    hitSub: "Hit {pct}%",
+    reasoningSub: "Reason {tokens}",
+    workspaceCountSub: "{count} workspaces",
+    emptyProjects: "No workspace usage for current filters.",
+    etcSuffix: " etc.",
+    subviewAria: "Usage detail views",
+    subviewModels: "Models",
+    subviewProjects: "Workspaces",
+    subviewRequests: "Requests",
+    subviewModelsHint: "Click headers to sort · click row for details",
+    subviewProjectsHint: "Click workspace for models & Git branches",
+    subviewRequestsHint: "Newest first",
+    tipFutureBody: "Upcoming hour",
+    tipEmptyBody: "No activity in this bucket",
+    tipFutureHead: "Upcoming",
+    tipTotalCalls: "{total} · {count} reqs",
+    pageLoadingInit: "Loading requests…",
+    pageLoading: "Loading…",
+    pageFirst: "First",
+    pagePrev: "Prev",
+    pageNext: "Next",
+    pageLast: "Last",
+    pageReload: "Reload first page",
+    pageNavTopAria: "Request pagination top",
+    pageNavBottomAria: "Request pagination bottom",
+    pageSummary: "Page {page} / {last} · {total} total",
+    pageEmpty: "No request records",
+    pageExpiredError: "Request snapshot expired. Reload first page.",
+    pageLoadError: "Failed to load requests. Please retry.",
+    pageTextClipped: "Some long text was shortened. Counts and token totals are exact.",
+  },
+};
+
+function normalizeLangTag(raw) {
+  if (typeof raw !== "string") return null;
+  const v = raw.trim().toLowerCase();
+  if (!v || v === "auto") return null;
+  if (v === "zh" || v.startsWith("zh-") || v.startsWith("zh_")) return "zh-CN";
+  if (v === "en" || v.startsWith("en-") || v.startsWith("en_")) return "en";
+  return "en";
+}
+
+function detectAutoLang() {
+  const hostLocale = typeof window !== "undefined" && typeof window.orca?.locale === "string"
+    ? window.orca.locale
+    : "";
+  const fromHost = normalizeLangTag(hostLocale);
+  if (fromHost) return fromHost;
+  const navLocale = typeof navigator !== "undefined" && typeof navigator.language === "string"
+    ? navigator.language
+    : "";
+  const fromNav = normalizeLangTag(navLocale);
+  if (fromNav) return fromNav;
+  return "zh-CN";
+}
+
+function readLocalSavedLang() {
+  try {
+    return normalizeLangTag(window.localStorage?.getItem(LANG_STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+function saveLocalLang(lang) {
+  try {
+    if (lang) window.localStorage?.setItem(LANG_STORAGE_KEY, lang);
+    else window.localStorage?.removeItem(LANG_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+let activeLang = readLocalSavedLang() || detectAutoLang();
+
+function currentLang() {
+  return activeLang;
+}
+
+function t(key, params) {
+  const table = I18N_MESSAGES[activeLang] || I18N_MESSAGES["zh-CN"];
+  let text = table[key] != null ? table[key] : (I18N_MESSAGES["zh-CN"][key] || key);
+  if (params) {
+    for (const [k, v] of Object.entries(params)) {
+      text = text.replaceAll("{" + k + "}", String(v == null ? "" : v));
+    }
+  }
+  return text;
+}
+
+function applyStaticI18n() {
+  if (document.documentElement && typeof document.documentElement.setAttribute === "function") {
+    document.documentElement.setAttribute("lang", activeLang);
+  }
+  if (typeof document.title === "string") {
+    document.title = t("pageTitle");
+  }
+  const setText = (id, key) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = t(key);
+  };
+  const setAttr = (id, attr, key) => {
+    const el = document.getElementById(id);
+    if (el) el.setAttribute(attr, t(key));
+  };
+
+  setText("usage-title-text", "headerTitle");
+  setText("btn-usage-lang", "langToggleText");
+  setAttr("btn-usage-lang", "title", "langToggleTitle");
+  setAttr("btn-usage-lang", "aria-label", "langToggleAria");
+
+  const meta = document.getElementById("usage-scan-meta");
+  if (meta && !state.usage.data) {
+    meta.textContent = state.usage.error ? t("notLoaded") : t("connecting");
+  }
+
+  const refreshBtn = document.getElementById("btn-usage-refresh");
+  if (refreshBtn) {
+    refreshBtn.textContent = typeof refreshing !== "undefined" && refreshing ? t("refreshing") : t("refresh");
+  }
+
+  setText("whats-new-title", "whatsNewTitle");
+  setAttr("btn-whats-new-close", "aria-label", "whatsNewCloseAria");
+  const wn1 = document.getElementById("whats-new-item-1");
+  if (wn1) wn1.innerHTML = t("whatsNewItem1");
+  const wn2 = document.getElementById("whats-new-item-2");
+  if (wn2) wn2.innerHTML = t("whatsNewItem2");
+  const wn3 = document.getElementById("whats-new-item-3");
+  if (wn3) wn3.innerHTML = t("whatsNewItem3");
+  setText("btn-whats-new-notes", "whatsNewNotes");
+  setText("btn-whats-new-dismiss", "whatsNewDismiss");
+
+  const rangeMap = {
+    today: "rangeToday",
+    week: "rangeWeek",
+    "7d": "range7d",
+    "30d": "range30d",
+    all: "rangeAll",
+  };
+  document.querySelectorAll("[data-usage-range]").forEach((btn) => {
+    const k = rangeMap[btn.getAttribute("data-usage-range")];
+    if (k) btn.textContent = t(k);
+  });
+
+  const scopeMap = {
+    all: "scopeAll",
+    coding: "scopeCoding",
+    bot: "scopeBot",
+  };
+  document.querySelectorAll("[data-usage-scope]").forEach((btn) => {
+    const k = scopeMap[btn.getAttribute("data-usage-scope")];
+    if (k) btn.textContent = t(k);
+  });
+
+  setAttr("usage-range-group", "aria-label", "rangeGroupAria");
+  setAttr("usage-scope-group", "aria-label", "scopeGroupAria");
+  setAttr("usage-model-search", "placeholder", "modelSearchPlaceholder");
+  setAttr("usage-model-search", "aria-label", "modelSearchAria");
+  setAttr("usage-source-pills", "aria-label", "sourceFilterAria");
+  setText("open-web", "openWeb");
+  setText("btn-usage-reset", "reset");
+}
+
+function setActiveLang(nextLang, redraw = true) {
+  const resolved = normalizeLangTag(nextLang) || detectAutoLang();
+  const changed = resolved !== activeLang;
+  activeLang = resolved;
+  applyStaticI18n();
+  if (redraw && changed && typeof renderUsageBody === "function") {
+    renderUsageBody();
+  }
+}

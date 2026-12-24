@@ -15,7 +15,8 @@ async function mountPreview(
   pageHandler?: (input: RequestPageInput) => Promise<unknown>,
   delayUpdate = false,
   externalDashboardUrl: string | null = null,
-  storageMap?: Map<string, unknown>
+  storageMap?: Map<string, unknown>,
+  i18nOptions?: { locale?: string; settingsMap?: Map<string, unknown> }
 ) {
   let now = new Date(initial).getTime()
   const clock = class extends Date {
@@ -49,7 +50,7 @@ async function mountPreview(
     return nodes.get(id)!
   }
   const document = {
-    ...node('doc'), body: node('body'), documentElement: { clientWidth: 370 }, getElementById: node,
+    ...node('doc'), title: '', body: node('body'), documentElement: { clientWidth: 370, setAttribute() {} }, getElementById: node,
     querySelectorAll: (selector: string) => selector === '[data-usage-range]' ? [node('7d')] : []
   }
   const openedUrls: string[] = []
@@ -74,14 +75,32 @@ async function mountPreview(
         async set(key: string, value: unknown) { storageMap.set(key, value) }
       }
     : undefined
+  const settingsListeners: Array<(change: { key: string }) => void> = []
+  const settingsMap = i18nOptions?.settingsMap
+  const settings = settingsMap
+    ? {
+        async get(key?: string) {
+          if (key != null) return settingsMap.has(key) ? settingsMap.get(key) : undefined
+          return Object.fromEntries(settingsMap)
+        },
+        async set(key: string, value: unknown) {
+          settingsMap.set(key, value)
+          for (const fn of settingsListeners) fn({ key })
+        },
+        onDidChange(fn: (change: { key: string }) => void) {
+          settingsListeners.push(fn)
+          return { dispose: () => { const i = settingsListeners.indexOf(fn); if (i >= 0) settingsListeners.splice(i, 1) } }
+        }
+      }
+    : undefined
   runInNewContext(bundle, {
-    document, window: { ...node('win'), orca: { plugin, shell, storage } }, Date: clock,
+    document, window: { ...node('win'), orca: { locale: i18nOptions?.locale, plugin, shell, storage, settings } }, Date: clock,
     setTimeout(fn: () => void, ms: number) { timers.set(now + ms, fn); return now + ms },
     clearTimeout(id: number) { timers.delete(id) }
   })
   await settle()
   return {
-    html: () => node('usage-body').innerHTML, button: node('btn-usage-refresh'), openWebButton: node('open-web'), whatsNewCard: node('whats-new-card'), openedUrls, releaseRefresh, calls, timers,
+    html: () => node('usage-body').innerHTML, button: node('btn-usage-refresh'), langButton: node('btn-usage-lang'), titleNode: node('usage-title-text'), openWebButton: node('open-web'), whatsNewCard: node('whats-new-card'), whatsNewTitle: node('whats-new-title'), openedUrls, releaseRefresh, calls, timers, settings,
     emit: (event: string) => listeners.get(event)!(),
     click(attr: string, value: string) {
       const target = {
@@ -246,17 +265,44 @@ test('whats-new card shows once per version, opens release notes, and persists d
 
   firstView.emit('btn-whats-new-notesclick')
   await settle()
-  assert.deepEqual(firstView.openedUrls, ['https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.1.0'])
+  assert.deepEqual(firstView.openedUrls, ['https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.0'])
 
   firstView.emit('btn-whats-new-dismissclick')
   await settle()
   assert.equal(firstView.whatsNewCard.hidden, true)
-  assert.equal(store.get('ui.whatsNewSeenVersion'), '0.1.0')
+  assert.equal(store.get('ui.whatsNewSeenVersion'), '0.2.0')
 
   const secondView = await mountPreview('2026-12-07T13:00:00', undefined, false, null, store)
   assert.equal(secondView.whatsNewCard.hidden, true)
 
-  store.set('ui.whatsNewSeenVersion', '0.0.9')
+  store.set('ui.whatsNewSeenVersion', '0.1.0')
   const upgradedView = await mountPreview('2026-12-07T13:00:00', undefined, false, null, store)
   assert.equal(upgradedView.whatsNewCard.hidden, false)
+})
+
+test('preview follows Orca host locale automatically and supports manual language toggle & settings sync', async () => {
+  const store = new Map<string, unknown>()
+  const settingsMap = new Map<string, unknown>([['language', 'auto']])
+  const enView = await mountPreview('2026-12-13T10:30:00', undefined, false, null, store, {
+    locale: 'en-US',
+    settingsMap
+  })
+  assert.equal(enView.titleNode.textContent, 'Usage Insights')
+  assert.equal(enView.langButton.textContent, '中文')
+  assert.ok(enView.html().includes('Total Tokens'))
+  assert.equal(store.get('ui.hostLocale'), 'en-US')
+
+  // Clicking the header language button switches to Chinese and persists to plugin settings
+  enView.emit('btn-usage-langclick')
+  await settle()
+  assert.equal(enView.titleNode.textContent, '用量洞察')
+  assert.equal(enView.langButton.textContent, 'EN')
+  assert.ok(enView.html().includes('总 Token'))
+  assert.equal(settingsMap.get('language'), 'zh-CN')
+
+  // Changing language back to auto in Settings restores English from window.orca.locale
+  await enView.settings!.set('language', 'auto')
+  await settle()
+  assert.equal(enView.titleNode.textContent, 'Usage Insights')
+  assert.ok(enView.html().includes('Total Tokens'))
 })

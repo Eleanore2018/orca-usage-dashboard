@@ -1,6 +1,7 @@
 // 侧栏适配层。与展示渲染器协作，只经插件 Worker 取数。
 const filterButton = document.getElementById("filters");
 const options = document.getElementById("options");
+const langButton = document.getElementById("btn-usage-lang");
 const refreshButton = document.getElementById("btn-usage-refresh");
 const external = document.getElementById("open-web");
 const whatsNewCard = document.getElementById("whats-new-card");
@@ -8,8 +9,8 @@ const whatsNewClose = document.getElementById("btn-whats-new-close");
 const whatsNewDismiss = document.getElementById("btn-whats-new-dismiss");
 const whatsNewNotes = document.getElementById("btn-whats-new-notes");
 const WHATS_NEW_KEY = "ui.whatsNewSeenVersion";
-const WHATS_NEW_VERSION = "0.1.0";
-const WHATS_NEW_URL = "https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.1.0";
+const WHATS_NEW_VERSION = "0.2.0";
+const WHATS_NEW_URL = "https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.0";
 const u = state.usage;
 let pending = false;
 let refreshing = false;
@@ -38,8 +39,8 @@ function tickFits(i, count, width, selected, current, peak, daily) {
 function updateUsageTime(data) {
   const stamp = fmtTimeMs(data.lastSuccessfulRefreshMs, true);
   const meta = document.getElementById("usage-scan-meta");
-  meta.textContent = "共享 · " + stamp.slice(-8);
-  meta.title = "Orca 共享 · " + stamp + " · " + fmtTokens(data.totalCachedEvents) + " 条";
+  meta.textContent = t("scanSharedShort", { time: stamp.slice(-8) });
+  meta.title = t("scanSharedTitle", { stamp, count: fmtTokens(data.totalCachedEvents) });
 }
 
 /** 重绘时按数据键恢复键盘位置，避免后台刷新把焦点移出列表。 */
@@ -54,10 +55,10 @@ function renderUsageBody() {
   const status = document.getElementById("source-status");
   status.textContent = statuses.filter(s => s.state === "read-failed" || s.errorMessage || s.state === "aggregate-only")
     .map(s => (usageLabels().sources[s.source] || s.source) + " · " +
-      (s.errorMessage || (s.state === "read-failed" ? "读取失败" : "仅汇总"))).join("　");
+      (s.errorMessage || (s.state === "read-failed" ? t("srcReadFailed") : t("srcAggregateOnly")))).join("　");
   status.hidden = !status.textContent;
   const filtered = u.scope !== "all" || u.sources.length || u.modelQuery;
-  filterButton.textContent = filtered ? "已筛选" : "筛选";
+  filterButton.textContent = filtered ? t("filtered") : t("filter");
   filterButton.classList.toggle("selected", !!filtered);
   document.querySelectorAll(".seg-item,.source-pill,.chart-mode-btn,.subtab-btn").forEach(btn => {
     btn.setAttribute("aria-pressed", String(btn.classList.contains("active")));
@@ -83,7 +84,7 @@ async function loadUsage(force, silent = false) {
   if (!force && !silent) pager = null;
   if (force) {
     refreshing = true;
-    refreshButton.textContent = "刷新中";
+    refreshButton.textContent = t("refreshing");
     refreshButton.setAttribute("aria-disabled", "true");
   }
   if (!u.data) renderUsageBody();
@@ -109,12 +110,12 @@ async function loadUsage(force, silent = false) {
     else renderUsageBody();
   } catch (error) {
     if (seq !== u.reqSeq) return;
-    u.error = String(error?.message || "").includes("缩小") ? "数据量较大，请缩小筛选范围" : "暂时无法读取数据，请重试";
+    u.error = /缩小|narrow|too large/i.test(String(error?.message || "")) ? t("errTooLarge") : t("errReadFailed");
     // 新筛选请求失败时不把上一个筛选结果放在新标签下。
     if (!silent && !force) {
       u.data = null;
       const meta = document.getElementById("usage-scan-meta");
-      meta.textContent = "未加载";
+      meta.textContent = t("notLoaded");
       meta.removeAttribute("title");
     }
     u.loading = false;
@@ -123,7 +124,7 @@ async function loadUsage(force, silent = false) {
     if (seq === u.reqSeq) u.loading = false;
     if (force) {
       refreshing = false;
-      refreshButton.textContent = "刷新";
+      refreshButton.textContent = t("refresh");
       refreshButton.removeAttribute("aria-disabled");
     }
     if (pending && !u.loading && !refreshing && !u.searchTimer) {
@@ -143,9 +144,9 @@ async function openExternalUrl(url) {
   notice.textContent = "";
   try {
     const result = await window.orca.shell.openExternal(url);
-    if (!result.opened) notice.textContent = result.reason === "cancelled" ? "已取消打开网页" : "请在浏览器打开 " + url;
+    if (!result.opened) notice.textContent = result.reason === "cancelled" ? t("openWebCancelled") : t("openWebFallback", { url });
   } catch {
-    notice.textContent = "请在浏览器打开 " + url;
+    notice.textContent = t("openWebFallback", { url });
   } finally {
     notice.hidden = !notice.textContent;
     opening = false;
@@ -174,6 +175,40 @@ function dismissWhatsNew() {
 whatsNewClose?.addEventListener("click", dismissWhatsNew);
 whatsNewDismiss?.addEventListener("click", dismissWhatsNew);
 whatsNewNotes?.addEventListener("click", () => { void openExternalUrl(WHATS_NEW_URL); });
+
+/** 读取插件语言设置并与 Orca 宿主 locale 同步，切换时通知 Worker 更新状态栏。 */
+async function syncLanguageFromSettings() {
+  if (typeof window.orca?.locale === "string" && window.orca.locale.trim() && typeof window.orca?.storage?.set === "function") {
+    void Promise.resolve(window.orca.storage.set(HOST_LOCALE_STORAGE_KEY, window.orca.locale.trim())).catch(() => {});
+  }
+  if (typeof window.orca?.settings?.get !== "function") return;
+  try {
+    const raw = await window.orca.settings.get(LANGUAGE_SETTING_KEY);
+    const explicit = normalizeLangTag(raw);
+    if (explicit) {
+      saveLocalLang(explicit);
+      setActiveLang(explicit, true);
+    } else if (raw === "auto" || raw === "" || raw == null) {
+      saveLocalLang(null);
+      setActiveLang(detectAutoLang(), true);
+    }
+  } catch {
+    // 设置读取异常时保持本地/宿主默认语言
+  }
+}
+
+function toggleLanguage() {
+  const next = currentLang() === "zh-CN" ? "en" : "zh-CN";
+  saveLocalLang(next);
+  setActiveLang(next, true);
+  if (typeof window.orca?.settings?.set === "function") {
+    void Promise.resolve(window.orca.settings.set(LANGUAGE_SETTING_KEY, next)).catch(() => {});
+  }
+}
+
+langButton?.addEventListener("click", toggleLanguage);
+applyStaticI18n();
+void syncLanguageFromSettings();
 void initWhatsNew();
 filterButton.addEventListener("click", () => {
   options.hidden = !options.hidden;
@@ -210,6 +245,11 @@ function scheduleHour() {
 // 隐藏时 Orca 默认销毁 HTML 面板，重开会从同一 Worker 获取最新视图。
 scheduleHour();
 const subscription = window.orca?.plugin?.on("dashboard.updated", () => loadUsage(false, true));
+const settingsSub = typeof window.orca?.settings?.onDidChange === "function"
+  ? window.orca.settings.onDidChange(change => {
+      if (!change || change.key === LANGUAGE_SETTING_KEY) void syncLanguageFromSettings();
+    })
+  : null;
 window.addEventListener("pagehide", () => {
   pager = null;
   u.reqSeq++;
@@ -217,5 +257,6 @@ window.addEventListener("pagehide", () => {
   clearTimeout(u.timer);
   clearTimeout(u.searchTimer);
   subscription?.dispose();
+  settingsSub?.dispose();
 }, { once: true });
 void loadUsage(false);

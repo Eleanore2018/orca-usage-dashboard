@@ -1679,3 +1679,62 @@ test('failed settings refresh leaves active pages valid until the replacement co
   await w.refresh()
   await assert.rejects(w.getRequestPage({ snapshotId: first.snapshotId }), /过期/)
 })
+
+test('status bar localizes by language setting and hostLocale cache and updates live on change', async (t) => {
+  const settings: Record<string, unknown> = { language: 'auto' }
+  const settingsListeners: Array<(change: { key: string }) => void> = []
+  const storageListeners: Array<(change: { key: string }) => void> = []
+  const store = new Map<string, unknown>([['ui.hostLocale', 'en-US']])
+  const statusBarCalls: Array<{ text?: string; tooltip?: string }> = []
+  const fakeOrca = {
+    storage: {
+      get: async (key: string) => store.get(key) ?? null,
+      set: async (key: string, value: unknown) => {
+        store.set(key, value)
+        for (const fn of storageListeners) fn({ key })
+      },
+      delete: async (key: string) => { store.delete(key) },
+      keys: async () => [...store.keys()],
+      onDidChange: (fn: (change: { key: string }) => void) => {
+        storageListeners.push(fn)
+        return { dispose: () => { const i = storageListeners.indexOf(fn); if (i >= 0) storageListeners.splice(i, 1) } }
+      }
+    },
+    settings: {
+      get: async () => ({ ...settings }),
+      onDidChange: (fn: (change: { key: string }) => void) => {
+        settingsListeners.push(fn)
+        return { dispose: () => { const i = settingsListeners.indexOf(fn); if (i >= 0) settingsListeners.splice(i, 1) } }
+      }
+    },
+    panels: { post: () => {} },
+    host: {
+      has: (m: string) => m === 'statusBar.update',
+      call: async (_m: string, params: { text?: string; tooltip?: string }) => { statusBarCalls.push(params) }
+    },
+    log: () => {}
+  } as unknown as OrcaWorkerApi
+
+  const core = createDashboardWorker(fakeOrca, { scan: scanReturning([event100]), now: () => NOW, pollIntervalMs: 0 })
+  t.after(core.dispose)
+
+  await core.requestRefresh()
+  assert.equal(core.getLanguage(), 'en')
+  assert.equal(statusBarCalls.at(-1)?.text, 'Today 100 tokens')
+  assert.match(statusBarCalls.at(-1)?.tooltip ?? '', /Today's token total/)
+
+  // Explicit zh-CN setting immediately updates the status bar without re-scanning
+  settings.language = 'zh-CN'
+  for (const fn of settingsListeners) fn({ key: 'language' })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(core.getLanguage(), 'zh-CN')
+  assert.equal(statusBarCalls.at(-1)?.text, '今日 100 tokens')
+  assert.match(statusBarCalls.at(-1)?.tooltip ?? '', /今天的 Token 总数/)
+
+  // Returning to auto falls back to ui.hostLocale (en-US)
+  settings.language = 'auto'
+  for (const fn of settingsListeners) fn({ key: 'language' })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(core.getLanguage(), 'en')
+  assert.equal(statusBarCalls.at(-1)?.text, 'Today 100 tokens')
+})

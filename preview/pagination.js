@@ -42,8 +42,8 @@ async function fetchPage(view, page, reload) {
     view.expired = false;
   } catch (error) {
     if (pager !== view) return;
-    view.expired ||= String(error?.message || error).includes("过期");
-    view.error = view.expired ? "明细已过期，请重新加载首页。" : "明细加载失败，请重试。";
+    view.expired ||= /过期|expired/i.test(String(error?.message || error));
+    view.error = view.expired ? t("pageExpiredError") : t("pageLoadError");
   } finally {
     view.busy = false;
     if (pager === view) renderUsageBody();
@@ -83,19 +83,19 @@ function navigatePage(button) {
 /** 显示快照的条数和页码，避免后台新增记录导致页码跳动。 */
 function renderRequestPage() {
   const view = pager;
-  if (!view) return '<div class="empty-box" role="status">正在读取明细…</div>';
+  if (!view) return '<div class="empty-box" role="status">' + esc(t("pageLoadingInit")) + "</div>";
   const data = view.data;
   const targets = pageTargets(view);
-  const labels = { first: "首页", prev: "上一页", next: "下一页", last: "末页", reload: "重新加载首页" };
+  const labels = { first: t("pageFirst"), prev: t("pagePrev"), next: t("pageNext"), last: t("pageLast"), reload: t("pageReload") };
   const button = (action, pos) => '<button type="button" class="btn btn-default btn-sm" data-page-action="' +
-    action + '" data-position="' + pos + '" aria-disabled="' + !canNavigate(view, action, targets) + '">' + labels[action] + '</button>';
-  const nav = pos => '<nav class="page-nav" aria-label="明细翻页' + (pos === "top" ? '顶部' : '底部') + '">' +
-    ["first", "prev", "next", "last"].map(action => button(action, pos)).join("") + '</nav>';
-  const note = view.busy ? "正在加载…" : data?.total ? '第 ' + data.page + ' / ' + targets.last + ' 页 · 共 ' + data.total + ' 条' : '暂无请求记录';
-  return '<div class="page-head"><span role="status">' + note + '</span>' + button("reload", "top") + '</div>' +
-    (view.error ? '<div role="alert" class="page-warning">' + view.error + '</div>' : '') +
-    (data?.textClipped ? '<div class="page-warning">部分文本过长，已缩短显示。数值和条数完整。</div>' : '') +
-    (data?.total > 50 ? nav("top") : '') +
-    (data?.requests.length ? requestRows(data.requests) : '') +
-    (data?.total > 50 ? nav("bottom") : '');
+    action + '" data-position="' + pos + '" aria-disabled="' + !canNavigate(view, action, targets) + '">' + esc(labels[action]) + "</button>";
+  const nav = pos => '<nav class="page-nav" aria-label="' + esc(pos === "top" ? t("pageNavTopAria") : t("pageNavBottomAria")) + '">' +
+    ["first", "prev", "next", "last"].map(action => button(action, pos)).join("") + "</nav>";
+  const note = view.busy ? t("pageLoading") : data?.total ? t("pageSummary", { page: data.page, last: targets.last, total: data.total }) : t("pageEmpty");
+  return '<div class="page-head"><span role="status">' + esc(note) + "</span>" + button("reload", "top") + "</div>" +
+    (view.error ? '<div role="alert" class="page-warning">' + esc(view.error) + "</div>" : "") +
+    (data?.textClipped ? '<div class="page-warning">' + esc(t("pageTextClipped")) + "</div>" : "") +
+    (data?.total > 50 ? nav("top") : "") +
+    (data?.requests.length ? requestRows(data.requests) : "") +
+    (data?.total > 50 ? nav("bottom") : "");
 }

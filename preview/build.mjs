@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { Script } from 'node:vm'
 
-const parts = ['renderer.js', 'pagination.js', 'bridge.js'].map((name) =>
+const parts = ['i18n.js', 'renderer.js', 'pagination.js', 'bridge.js'].map((name) =>
   readFileSync(new URL(name, import.meta.url), 'utf8').replace(/[ \t]+$/gm, '')
 )
 
@@ -12,7 +12,7 @@ if (/\b(fetch|apiPost|apiGet|runAction)\s*\(|\/api\//.test(joined)) {
 }
 
 const bundle =
-  '// 由 preview/build.mjs 从 renderer.js、pagination.js 与 bridge.js 打包生成。\n' +
+  '// 由 preview/build.mjs 从 i18n.js、renderer.js、pagination.js 与 bridge.js 打包生成。\n' +
   '(() => {\n' +
   '  "use strict";\n' +
   joined +

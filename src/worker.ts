@@ -69,7 +69,48 @@ const SNAPSHOT_KEY = 'dashboard.snapshot.v1'
 const SNAPSHOT_TMP_KEY = 'dashboard.snapshot.v1.tmp'
 const SNAPSHOT_CHUNK_PREFIX = 'dashboard.snapshot.v1.chunk.'
 const SETTINGS_KEY = 'dashboard.settings.v1'
+const HOST_LOCALE_KEY = 'ui.hostLocale'
+const LANGUAGE_SETTING_KEY = 'language'
 const SNAPSHOT_VERSION = 3
+
+export type UiLanguage = 'zh-CN' | 'en'
+
+export function normalizeUiLanguage(raw: unknown): UiLanguage | null {
+  if (typeof raw !== 'string') return null
+  const value = raw.trim().toLowerCase()
+  if (!value || value === 'auto') return null
+  if (value === 'zh' || value.startsWith('zh-') || value.startsWith('zh_')) return 'zh-CN'
+  if (value === 'en' || value.startsWith('en-') || value.startsWith('en_')) return 'en'
+  return 'en'
+}
+
+function detectSystemLanguage(): UiLanguage {
+  const envLocale = process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || ''
+  const fromEnv = normalizeUiLanguage(envLocale.split('.')[0])
+  if (fromEnv) return fromEnv
+  try {
+    const intlLocale = Intl.DateTimeFormat().resolvedOptions().locale
+    const fromIntl = normalizeUiLanguage(intlLocale)
+    if (fromIntl) return fromIntl
+  } catch {
+    // ignore Intl locale detection errors
+  }
+  return 'en'
+}
+
+function formatStatusBarCopy(lang: UiLanguage, totalTokens: number): { text: string; tooltip: string } {
+  const count = fmtTokens(totalTokens)
+  if (lang === 'zh-CN') {
+    return {
+      text: `今日 ${count} tokens`,
+      tooltip: '多模型用量看板：今天的 Token 总数（点击查看）'
+    }
+  }
+  return {
+    text: `Today ${count} tokens`,
+    tooltip: "Multi-Model Usage Dashboard: Today's token total (click to view)"
+  }
+}
 // 宿主硬限制（本机 Orca 1.4.304 实测）：storage 单值 262144 字节、插件存储总量 5242880 字节、键数 1024；
 // 面板请求响应 1MiB。全量事件（本机约 29k 条 / 22MB）无法整体持久化，快照只存有界恢复数据。
 const STORAGE_VALUE_LIMIT_BYTES = 262_144
@@ -185,6 +226,7 @@ export interface DashboardWorkerCore {
   getDashboard(filter?: Partial<UsageFilter>, detailModel?: string, summaryOnly?: boolean): Promise<DashboardResponse>
   getRequestPage(input: RequestPageInput, panelId?: string): Promise<RequestPage>
   getSnapshot(): UsageDashboard
+  getLanguage(): UiLanguage
   dispose(): void
 }
 
@@ -980,10 +1022,44 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
   let pendingPromise: Promise<StoredSnapshot> | null = null
   let pendingReject: ((error: unknown) => void) | null = null
   let pollTimer: ReturnType<typeof setInterval> | null = null
-  let lastBarText: string | null = null
+  let lastBarSignature: string | null = null
+  let currentLanguage: UiLanguage = detectSystemLanguage()
+  let cachedHostLocale: UiLanguage | null = null
+  const workerListeners: Disposable[] = []
   /** 当前正式快照的事件块 generation 与块数；内联快照为 null/0。用于残留块清理与旧块回收。 */
   let chunkedGeneration: number | null = null
   let chunkedChunkCount = 0
+
+  function resolveLanguageFromSetting(rawSetting: unknown): UiLanguage {
+    return normalizeUiLanguage(rawSetting) ?? cachedHostLocale ?? detectSystemLanguage()
+  }
+
+  async function refreshHostLocale(): Promise<void> {
+    try {
+      const hostLocale = await orca.storage.get(HOST_LOCALE_KEY)
+      cachedHostLocale = normalizeUiLanguage(hostLocale)
+    } catch {
+      // ignore storage read errors
+    }
+  }
+
+  async function refreshLanguage(updateBar = false, reloadHostLocale = false): Promise<UiLanguage> {
+    if (reloadHostLocale) await refreshHostLocale()
+    let rawSetting: unknown
+    try {
+      const values = (await orca.settings.get()) as Record<string, unknown>
+      rawSetting = values[LANGUAGE_SETTING_KEY]
+    } catch {
+      rawSetting = undefined
+    }
+    const resolved = resolveLanguageFromSetting(rawSetting)
+    const changed = resolved !== currentLanguage
+    currentLanguage = resolved
+    if (updateBar && changed && !disposed && lastState) {
+      updateStatusBar()
+    }
+    return resolved
+  }
 
   async function readSettings(): Promise<Partial<Record<AgentSource, boolean>>> {
     let values: Record<string, unknown> = {}
@@ -992,6 +1068,7 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
     } catch {
       values = {}
     }
+    currentLanguage = resolveLanguageFromSetting(values[LANGUAGE_SETTING_KEY])
     const enabled: Partial<Record<AgentSource, boolean>> = {}
     for (const source of ALL_SOURCES) {
       const value = values[`sources.${source}.enabled`]
@@ -1027,6 +1104,7 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
           chunkedChunkCount = 0
         }
         await sweepOrphanChunks()
+        await refreshLanguage(false, true)
       })()
     }
     return restorePromise
@@ -1082,24 +1160,25 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
     try {
       if (!orca.host.has('statusBar.update')) return
       const todayDashboard = buildResponse(lastState, { ...defaultFilter(), range: 'today' }, undefined, now(), { refreshing, refreshError }, true).dashboard
-      const text = `今日 ${fmtTokens(todayDashboard.summary.totalTokens)} tokens`
-      if (text === lastBarText) return
-      lastBarText = text
+      const { text, tooltip } = formatStatusBarCopy(currentLanguage, todayDashboard.summary.totalTokens)
+      const signature = `${text}\0${tooltip}`
+      if (signature === lastBarSignature) return
+      lastBarSignature = signature
       void orca.host
         .call('statusBar.update', {
           id: STATUS_BAR_ITEM_ID,
           text,
           icon: 'bar-chart-3',
           tone: 'neutral',
-          tooltip: '多模型用量看板：今天的 Token 总数（点击查看）',
+          tooltip,
           visible: true
         })
         .catch((error: unknown) => {
-          lastBarText = null
+          lastBarSignature = null
           orca.log(`status bar update failed: ${stableErrorMessage(error)}`)
         })
     } catch (error) {
-      lastBarText = null
+      lastBarSignature = null
       orca.log(`status bar update failed: ${stableErrorMessage(error)}`)
     }
   }
@@ -1411,6 +1490,32 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
       clearInterval(pollTimer)
       pollTimer = null
     }
+    for (const listener of workerListeners.splice(0)) {
+      try {
+        listener.dispose()
+      } catch {
+        // ignore listener dispose errors
+      }
+    }
+  }
+
+  if (typeof orca.settings?.onDidChange === 'function') {
+    workerListeners.push(
+      orca.settings.onDidChange((change) => {
+        if (!change || change.key === LANGUAGE_SETTING_KEY) {
+          void refreshLanguage(true)
+        }
+      })
+    )
+  }
+  if (typeof orca.storage?.onDidChange === 'function') {
+    workerListeners.push(
+      orca.storage.onDidChange((change) => {
+        if (change?.key === HOST_LOCALE_KEY) {
+          void refreshLanguage(true, true)
+        }
+      })
+    )
   }
 
   // 默认每 30 秒扫描一次。在途扫描未结束时跳过这一轮，不累计待执行扫描。
@@ -1421,7 +1526,7 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
     }, pollIntervalMs)
   }
 
-  return { requestRefresh, refreshResponse, getDashboard, getRequestPage, getSnapshot, insights, dispose }
+  return { requestRefresh, refreshResponse, getDashboard, getRequestPage, getSnapshot, getLanguage: () => currentLanguage, insights, dispose }
 }
 
 /** 打开面板命令的 CLI 候选：与本机 Orca 安装形态对齐；仅用于 `orca plugin open`，不触碰用户数据。 */
@@ -1486,8 +1591,11 @@ export function registerDashboard(orca: OrcaWorkerApi, linkHome?: string): void 
     orca.panels.handle('refresh', async (input) => core.refreshResponse(input?.filter, input?.detailModel, input?.summaryOnly === true)),
     orca.commands.register('multi-model-usage.refresh', async () => {
       const answer = await core.refreshResponse(undefined, undefined, true)
-      if (answer.refreshError) return `刷新失败：${answer.refreshError}`
-      return `今日 ${fmtTokens(answer.dashboard.summary.totalTokens)} tokens`
+      const lang = core.getLanguage()
+      if (answer.refreshError) {
+        return lang === 'zh-CN' ? `刷新失败：${answer.refreshError}` : `Refresh failed: ${answer.refreshError}`
+      }
+      return formatStatusBarCopy(lang, answer.dashboard.summary.totalTokens).text
     }),
     orca.commands.register('multi-model-usage.open', async () => {
       for (const bin of orcaCliCandidates()) {

@@ -7,16 +7,11 @@
     gemini: "Gemini CLI",
     pi: "Pi",
   };
-  const DEFAULT_COST_KIND_LABELS = {
-    reported: "实报",
-    estimated: "参考估算",
-    unpriced: "订阅/未计价",
-  };
-  const CATEGORY_META = {
-    coding: { label: "仓库", cls: "label-accent" },
-    bot: { label: "Bot", cls: "label-purple" },
-    general: { label: "通用", cls: "" },
-  };
+  function categoryMeta(cat) {
+    if (cat === "coding") return { label: t("catCoding"), cls: "label-accent" };
+    if (cat === "bot") return { label: t("catBot"), cls: "label-purple" };
+    return { label: t("catGeneral"), cls: "" };
+  }
   const MODEL_PALETTE = ["#0969da", "#8250df", "#1a7f37", "#bf8700"];
   const OTHER_MODEL_COLOR = "#8c959f";
   const CHART_MODE_STORAGE_KEY = "multi_model_usage_chart_mode";
@@ -105,7 +100,11 @@
     const lbs = (state.usage.data && state.usage.data.labels) || {};
     return {
       sources: lbs.sources || DEFAULT_SOURCE_LABELS,
-      costKinds: lbs.costKinds || DEFAULT_COST_KIND_LABELS,
+      costKinds: {
+        reported: t("costReported"),
+        estimated: t("costEstimated"),
+        unpriced: t("costUnpriced"),
+      },
     };
   }
 
@@ -133,10 +132,10 @@
     const pillsWrap = document.getElementById("usage-source-pills");
 
     if (u.error) {
-      errBox.textContent = "用量洞察加载失败：" + u.error;
+      errBox.textContent = t("loadFailedPrefix") + u.error;
       errBox.classList.remove("hidden");
     } else if (u.data && u.data.refreshError) {
-      errBox.textContent = "部分扫描异常（保留上次缓存）：" + u.data.refreshError;
+      errBox.textContent = t("partialScanErrorPrefix") + u.data.refreshError;
       errBox.classList.remove("hidden");
     } else {
       errBox.classList.add("hidden");
@@ -153,7 +152,7 @@
 
       const allSelected = u.sources.length === 0;
       let pillsHtml =
-        '<button type="button" class="source-pill' + (allSelected ? " active" : "") + '" data-usage-src-pill="all">全部来源</button>';
+        '<button type="button" class="source-pill' + (allSelected ? " active" : "") + '" data-usage-src-pill="all">' + esc(t("allSources")) + "</button>";
       activeSources.forEach((src) => {
         const active = !allSelected && u.sources.includes(src);
         pillsHtml +=
@@ -161,7 +160,7 @@
           esc(labels.sources[src] || src) + "</button>";
       });
       if (missingNames.length) {
-        pillsHtml += '<span class="muted" title="无可用记录：' + esc(missingNames.join("、")) + '">· ' + missingNames.length + " 无数据</span>";
+        pillsHtml += '<span class="muted" title="' + esc(t("noDataSourcesTitle", { names: missingNames.join(t("listSep")) })) + '">' + esc(t("noDataSourcesCount", { count: missingNames.length })) + "</span>";
       }
       pillsWrap.innerHTML = pillsHtml;
     }
@@ -183,36 +182,36 @@
     const codingPct = allTok > 0 ? Math.round(((breakdown.coding.tokens || 0) * 100) / allTok) : 0;
     const botPct = allTok > 0 ? Math.round(((breakdown.bot.tokens || 0) * 100) / allTok) : 0;
     const scopeSub = state.usage.scope === "all" && allTok > 0
-      ? "仓库 " + codingPct + "% · Bot " + botPct + "%"
-      : "当前场景共 " + (summary.activeModelCount || 0) + " 个活跃模型";
+      ? t("kpiScopeSplit", { coding: codingPct, bot: botPct })
+      : t("kpiActiveModels", { count: summary.activeModelCount || 0 });
 
     const totalEv = (summary.pricedEventCount || 0) + (summary.unpricedEventCount || 0);
     const pct = totalEv > 0 ? ((summary.pricedEventCount || 0) * 100) / totalEv : 0;
     const pricedPct = pct > 99 && pct < 100 ? ">99" : pct > 0 && pct < 1 ? "<1" : Math.round(pct);
-    const costDisplay = summary.costUsd != null ? fmtRefCost(summary.costUsd) : "未计价";
+    const costDisplay = summary.costUsd != null ? fmtRefCost(summary.costUsd) : t("kpiUnpriced");
     const costSub = summary.costUsd != null
-      ? "覆盖 " + pricedPct + "% · " + summary.unpricedEventCount + " 条未计价"
-      : "当前没有可计价记录";
+      ? t("kpiCostCovered", { pct: pricedPct, unpriced: summary.unpricedEventCount })
+      : t("kpiNoPricedRecords");
 
     return (
-      '<section class="gh-box pulse-grid" aria-label="核心用量指标">' +
+      '<section class="gh-box pulse-grid" aria-label="' + esc(t("pulseAria")) + '">' +
         '<div class="pulse-cell">' +
-          '<span class="pulse-label">总 Token</span>' +
+          '<span class="pulse-label">' + esc(t("kpiTotalTokens")) + "</span>" +
           '<span class="pulse-value mono">' + esc(fmtTokens(summary.totalTokens)) + "</span>" +
-          '<span class="pulse-sub mono">复用 ' + esc(fmtTokens(summary.cachedInputTokens)) + " · 新增 " + esc(fmtTokens(netTokens)) + "</span>" +
+          '<span class="pulse-sub mono">' + esc(t("kpiReuseAndNew", { cached: fmtTokens(summary.cachedInputTokens), net: fmtTokens(netTokens) })) + "</span>" +
         "</div>" +
         '<div class="pulse-cell">' +
-          '<span class="pulse-label">缓存命中率</span>' +
+          '<span class="pulse-label">' + esc(t("kpiCacheHitRate")) + "</span>" +
           '<span class="pulse-value mono">' + esc(summary.cacheHitPercent) + "%</span>" +
-          '<span class="pulse-sub mono">命中 ' + esc(fmtTokens(summary.cachedInputTokens)) + " / " + esc(fmtTokens(summary.inputTokens)) + "</span>" +
+          '<span class="pulse-sub mono">' + esc(t("kpiCacheHitSub", { cached: fmtTokens(summary.cachedInputTokens), input: fmtTokens(summary.inputTokens) })) + "</span>" +
         "</div>" +
         '<div class="pulse-cell">' +
-          '<span class="pulse-label">请求回合数</span>' +
+          '<span class="pulse-label">' + esc(t("kpiRequests")) + "</span>" +
           '<span class="pulse-value mono">' + esc(Number(summary.requestCount || 0).toLocaleString()) + "</span>" +
           '<span class="pulse-sub">' + esc(scopeSub) + "</span>" +
         "</div>" +
         '<div class="pulse-cell">' +
-          '<span class="pulse-label">费用参考</span>' +
+          '<span class="pulse-label">' + esc(t("kpiRefCost")) + "</span>" +
           '<span class="pulse-value is-muted mono">' + esc(costDisplay) + "</span>" +
           '<span class="pulse-sub">' + esc(costSub) + "</span>" +
         "</div>" +
@@ -303,9 +302,9 @@
   function buildChartModeToggle() {
     const mode = state.usage.chartMode;
     return (
-      '<div class="chart-mode-seg" role="group" aria-label="图表形态">' +
-        '<button type="button" class="chart-mode-btn' + (mode === "line" ? " active" : "") + '" data-chart-mode="line" aria-pressed="' + (mode === "line" ? "true" : "false") + '">折线</button>' +
-        '<button type="button" class="chart-mode-btn' + (mode === "bar" ? " active" : "") + '" data-chart-mode="bar" aria-pressed="' + (mode === "bar" ? "true" : "false") + '">柱状</button>' +
+      '<div class="chart-mode-seg" role="group" aria-label="' + esc(t("chartModeAria")) + '">' +
+        '<button type="button" class="chart-mode-btn' + (mode === "line" ? " active" : "") + '" data-chart-mode="line" aria-pressed="' + (mode === "line" ? "true" : "false") + '">' + esc(t("chartLine")) + "</button>" +
+        '<button type="button" class="chart-mode-btn' + (mode === "bar" ? " active" : "") + '" data-chart-mode="bar" aria-pressed="' + (mode === "bar" ? "true" : "false") + '">' + esc(t("chartBar")) + "</button>" +
       "</div>"
     );
   }
@@ -382,13 +381,13 @@
       }));
       const restTok = sortedModels.slice(4).reduce((acc, m) => acc + Number(m.totalTokens || 0), 0);
       if (restTok > 0) {
-        rows.push({ model: "其他", tokens: restTok, color: OTHER_MODEL_COLOR });
+        rows.push({ model: t("otherModel"), tokens: restTok, color: OTHER_MODEL_COLOR });
       }
       let hint = "";
       if (opts.clickable) {
-        hint = i === selectedIdx ? "当前已聚焦 · 再次点击退出" : "点击聚焦当日 24h 分时";
+        hint = i === selectedIdx ? t("tipClickFocused") : t("tipClickFocus24h");
       } else if (it.isCurrent) {
-        hint = "当前时段进行中 · 实时累计至 " + it.xLabel + ":00";
+        hint = t("tipCurrentHourHint", { hour: it.xLabel });
       }
       return {
         title: it.tipTitle,
@@ -506,14 +505,14 @@
         '<button type="button" class="line-hit-col' + roCls + (isSel ? " selected" : "") + '"' +
           dateAttr +
           ' data-chart-id="' + esc(chartId) + '" data-tip-idx="' + i + '" data-tip-count="' + n + '"' +
-          ' aria-label="' + esc(it.tipTitle + " 总计 " + fmtTokens(it.totalTokens)) + '"></button>'
+          ' aria-label="' + esc(t("tipAriaTotal", { title: it.tipTitle, total: fmtTokens(it.totalTokens) })) + '"></button>'
       );
     }).join("");
 
     return (
       '<div class="line-chart-scroll">' +
         '<div class="line-stage" data-line-stage="' + esc(chartId) + '">' +
-          '<svg class="line-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(opts.ariaLabel || "趋势折线图") + '">' +
+          '<svg class="line-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(opts.ariaLabel || t("trendLineAria")) + '">' +
             "<defs>" +
               '<linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1">' +
                 '<stop offset="0%" stop-color="#0969da" stop-opacity="0.16"></stop>' +
@@ -571,27 +570,26 @@
 
     const metaChips = [
       '<span class="label label-accent mono">' + esc(hourlyView.date) + "</span>",
-      '<span class="mono"><strong>' + esc(fmtTokens(hourlyView.totalTokens)) + "</strong> (" + esc(hourlyView.requestCount) + " 回合)</span>",
+      '<span class="mono"><strong>' + esc(fmtTokens(hourlyView.totalTokens)) + "</strong> (" + esc(t("turnsCount", { count: hourlyView.requestCount })) + ")</span>",
     ];
     if (hourlyView.unassignedTokens > 0) {
-      metaChips.push('<span class="muted">另有 ' + esc(fmtTokens(hourlyView.unassignedTokens)) + ' Token 仅有汇总，未分配到小时</span>');
+      metaChips.push('<span class="muted">' + esc(t("unassignedHourly", { tokens: fmtTokens(hourlyView.unassignedTokens) })) + "</span>");
     }
     if (hourlyView.shareOfRangePercent != null) {
-      metaChips.push('<span class="muted">占当前周期 ' + esc(hourlyView.shareOfRangePercent) + "%</span>");
+      metaChips.push('<span class="muted">' + esc(t("shareOfRange", { pct: hourlyView.shareOfRangePercent })) + "</span>");
     }
     if (hourlyView.vsDailyAvgPercent != null) {
       const sign = hourlyView.vsDailyAvgPercent >= 0 ? "+" : "";
       const cls = hourlyView.vsDailyAvgPercent >= 0 ? "label-ok" : "";
-      metaChips.push('<span class="label ' + cls + ' mono">较日均 ' + esc(sign + hourlyView.vsDailyAvgPercent) + "%</span>");
+      metaChips.push('<span class="label ' + cls + ' mono">' + esc(t("vsDailyAvg", { pct: sign + hourlyView.vsDailyAvgPercent })) + "</span>");
     }
     if (hourlyView.peakHour) {
-      metaChips.push('<span class="muted mono">峰值 ' + esc(hourlyView.peakHour.label) + " (" + esc(fmtTokens(hourlyView.peakHour.totalTokens)) + ")</span>");
+      metaChips.push('<span class="muted mono">' + esc(t("peakLabel", { label: hourlyView.peakHour.label, tokens: fmtTokens(hourlyView.peakHour.totalTokens) })) + "</span>");
     }
     if (currentBucket) {
-
       metaChips.push(
-        '<span class="label label-ok mono" title="当前进行中时段实时累计至右端点整点刻度">进行中 ' +
-          esc(currentBucket.label) + " (" + esc(fmtTokens(currentBucket.totalTokens)) + ")</span>"
+        '<span class="label label-ok mono" title="' + esc(t("liveHourTooltip")) + '">' +
+          esc(t("liveHourInline", { label: currentBucket.label, tokens: fmtTokens(currentBucket.totalTokens) })) + "</span>"
       );
     }
 
@@ -625,7 +623,7 @@
         activeEndIdx: currentIdx >= 0 ? currentIdx : 23,
         clickable: false,
         highlightPeakLabel: true,
-        ariaLabel: hourlyView.date + " 24 小时分时趋势折线图",
+        ariaLabel: t("hourlyLineAria", { date: hourlyView.date }),
         labelFilter: (it) => {
           if (it.isCurrent) return true;
           if (it.hour === peakH && it.totalTokens > 0) return true;
@@ -649,8 +647,8 @@
         const segsHtml = total > 0 ? buildStackedSegments(h.models, total, legendEntries, topColors) : "";
         const topDetail = (h.models || []).slice(0, 3).map((x) => x.model + " " + fmtTokens(x.totalTokens)).join(" · ");
         const tip = isFut
-          ? hourlyView.date + " " + h.label + " · 尚未到达该时段"
-          : hourlyView.date + " " + h.label + (isCur ? "（进行中）" : "") + " · " + fmtTokens(total) + " (" + h.requestCount + " 次)" + (topDetail ? "\n" + topDetail : "");
+          ? t("futureHourTip", { date: hourlyView.date, label: h.label })
+          : t("hourBarTip", { date: hourlyView.date, label: h.label, suffix: isCur ? t("liveHourSuffix") : "", total: fmtTokens(total), count: h.requestCount }) + (topDetail ? "\n" + topDetail : "");
         const showLabel = endHour % 3 === 0 || isPeak || isCur;
 
         return (
@@ -673,10 +671,10 @@
       '<div class="hourly-panel">' +
         '<div class="hourly-head">' +
           '<div class="hourly-meta">' +
-            '<strong>24 小时分时分布</strong>' +
+            "<strong>" + esc(t("hourlyTitle")) + "</strong>" +
             metaChips.join("") +
           "</div>" +
-          '<button type="button" class="btn btn-default btn-xs" data-usage-clear-date="1">× 退出单日聚焦</button>' +
+          '<button type="button" class="btn btn-default btn-xs" data-usage-clear-date="1">' + esc(t("exitDayFocus")) + "</button>" +
         "</div>" +
         bodyHtml +
       "</div>"
@@ -691,13 +689,13 @@
       '<div class="trend-head-right">' +
         '<div class="trend-legend">' +
           legendEntries.map(([m, col]) =>
-            '<button type="button" class="legend-item legend-btn mono" data-usage-open-model="' + esc(m) + '" title="悬浮高亮曲线 · 点击下钻查看 ' + esc(m) + ' 详情">' +
+            '<button type="button" class="legend-item legend-btn mono" data-usage-open-model="' + esc(m) + '" title="' + esc(t("legendHoverTitle", { model: m })) + '">' +
               '<span class="' + swatchCls + '" style="background:' + col + '"></span>' + esc(m) +
             "</button>"
           ).join("") +
           (isLine
-            ? '<span class="legend-item" title="淡蓝面积与虚线轮廓表示所有模型总消耗"><span class="legend-swatch legend-swatch-line" style="background:rgba(9,105,218,0.45)"></span>总计</span>'
-            : '<span class="legend-item"><span class="legend-swatch" style="background:' + OTHER_MODEL_COLOR + '"></span>其他</span>') +
+            ? '<span class="legend-item" title="' + esc(t("legendTotalTitle")) + '"><span class="legend-swatch legend-swatch-line" style="background:rgba(9,105,218,0.45)"></span>' + esc(t("legendTotal")) + "</span>"
+            : '<span class="legend-item"><span class="legend-swatch" style="background:' + OTHER_MODEL_COLOR + '"></span>' + esc(t("otherModel")) + "</span>") +
         "</div>" +
         buildChartModeToggle() +
       "</div>";
@@ -710,21 +708,21 @@
       const headSummary = [];
       if (hourlyView.peakHour) {
         headSummary.push(
-          '<span class="muted mono">峰值 ' + esc(hourlyView.peakHour.label) + " (" + esc(fmtTokens(hourlyView.peakHour.totalTokens)) + ")</span>"
+          '<span class="muted mono">' + esc(t("peakLabel", { label: hourlyView.peakHour.label, tokens: fmtTokens(hourlyView.peakHour.totalTokens) })) + "</span>"
         );
       }
       if (curBucket) {
         const curTick = curBucket.tickLabel || String((curBucket.hour || 0) + 1).padStart(2, "0");
         headSummary.push(
-          '<span class="label label-ok mono" title="当前进行中时段实时累计至右端点整点刻度">进行中 ' +
-            esc(curBucket.label) + " → " + esc(curTick) + "点 (" + esc(fmtTokens(curBucket.totalTokens)) + ")</span>"
+          '<span class="label label-ok mono" title="' + esc(t("liveHourTooltip")) + '">' +
+            esc(t("liveHourToday", { label: curBucket.label, tick: curTick, tokens: fmtTokens(curBucket.totalTokens) })) + "</span>"
         );
       }
       return (
         '<section class="gh-box trend-box">' +
           '<div class="gh-box-header">' +
             '<div class="box-head-left">' +
-              '<span class="box-title">今日分时趋势</span>' +
+              '<span class="box-title">' + esc(t("todayHourlyTitle")) + "</span>" +
               headSummary.join("") +
             "</div>" +
             legendHtml +
@@ -737,8 +735,8 @@
     if (!days || !days.length) {
       return (
         '<section class="gh-box trend-box">' +
-          '<div class="gh-box-header"><span class="box-title">每日趋势</span>' + legendHtml + "</div>" +
-          '<div class="empty-box">当前筛选下暂无按天趋势数据。</div>' +
+          '<div class="gh-box-header"><span class="box-title">' + esc(t("dailyTrendTitle")) + "</span>" + legendHtml + "</div>" +
+          '<div class="empty-box">' + esc(t("dailyTrendEmpty")) + "</div>" +
         "</section>"
       );
     }
@@ -767,7 +765,7 @@
             selectedIdx: selectedIdx,
             peakIdx: -1,
             clickable: true,
-            ariaLabel: "每日 Token 消耗趋势折线图",
+            ariaLabel: t("dailyLineAria"),
           }) +
         "</div>";
     } else {
@@ -779,7 +777,7 @@
         const shortDate = d.date.length >= 10 ? d.date.slice(5) : d.date;
         const segsHtml = buildStackedSegments(d.models, total, legendEntries, topColors);
         const topDetail = (d.models || []).slice(0, 3).map((x) => x.model + " " + fmtTokens(x.totalTokens)).join(" · ");
-        const tip = d.date + " · 总计 " + fmtTokens(total) + " (" + d.requestCount + " 次)" + (topDetail ? "\n" + topDetail : "");
+        const tip = t("dailyBarTip", { date: d.date, total: fmtTokens(total), count: d.requestCount }) + (topDetail ? "\n" + topDetail : "");
 
         return (
           '<button type="button" class="trend-col' + (selected ? " selected" : "") + '"' +
@@ -800,8 +798,8 @@
     return (
       '<section class="gh-box trend-box">' +
         '<div class="gh-box-header">' +
-          '<div class="box-head-left"><span class="box-title">每日趋势（' + esc(days.length) + ' 天）</span><span class="muted">' +
-            (hasSel ? "已聚焦选中日，可直接点选其他日期对比" : "悬浮看明细 · 点击任意日期展开当日 24 小时分时") +
+          '<div class="box-head-left"><span class="box-title">' + esc(t("dailyTrendWithDays", { days: days.length })) + '</span><span class="muted">' +
+            esc(hasSel ? t("dailyTrendFocusedHint") : t("dailyTrendDefaultHint")) +
           "</span></div>" +
           legendHtml +
         "</div>" +
@@ -819,20 +817,20 @@
       const br = ev.gitBranch ? '<span class="cell-sub mono">' + esc(ev.gitBranch) + "</span>" : "";
       return (
         "<tr>" +
-          '<td data-label="时间" class="mono muted">' + esc(fmtTimeMs(ev.timestampMs, true)) + "</td>" +
-          '<td data-label="来源"><span class="label">' + esc(labels.sources[ev.source] || ev.source) + "</span></td>" +
-          '<td data-label="模型" class="mono">' + esc(ev.model || "unknown") + (ev.dataKind === "aggregate" ? " · 仅汇总" : "") + "</td>" +
-          '<td data-label="工作区">' + esc(proj) + br + "</td>" +
-          '<td data-label="会话">' + esc(ev.sessionTitle || ev.sessionId || "—") + "</td>" +
-          '<td data-label="Token" class="mono num">' + esc(tot.toLocaleString("en-US")) + '<span class="cell-sub">入 ' + esc(fmtTokens(ev.inputTokens)) + " · 出 " + esc(fmtTokens(ev.outputTokens)) + "</span></td>" +
-          '<td data-label="等价参考" class="mono num muted">' + esc(fmtRefCost(ev.costUsd)) + "</td>" +
+          '<td data-label="' + esc(t("colTime")) + '" class="mono muted">' + esc(fmtTimeMs(ev.timestampMs, true)) + "</td>" +
+          '<td data-label="' + esc(t("colSource")) + '"><span class="label">' + esc(labels.sources[ev.source] || ev.source) + "</span></td>" +
+          '<td data-label="' + esc(t("colModel")) + '" class="mono">' + esc(ev.model || "unknown") + (ev.dataKind === "aggregate" ? esc(t("aggOnlySuffix")) : "") + "</td>" +
+          '<td data-label="' + esc(t("colWorkspace")) + '">' + esc(proj) + br + "</td>" +
+          '<td data-col="session" data-label="' + esc(t("colSession")) + '">' + esc(ev.sessionTitle || ev.sessionId || "—") + "</td>" +
+          '<td data-label="' + esc(t("colToken")) + '" class="mono num">' + esc(tot.toLocaleString("en-US")) + '<span class="cell-sub">' + esc(t("inOutSub", { input: fmtTokens(ev.inputTokens), output: fmtTokens(ev.outputTokens) })) + "</span></td>" +
+          '<td data-col="cost" data-label="' + esc(t("colRefCost")) + '" class="mono num muted">' + esc(fmtRefCost(ev.costUsd)) + "</td>" +
         "</tr>"
       );
     }).join("");
 
     return (
       '<div class="table-scroll"><table class="gh-table">' +
-        '<thead><tr><th>时间</th><th>来源</th><th>模型</th><th>工作区</th><th>会话</th><th class="num">Token</th><th class="num">等价参考</th></tr></thead>' +
+        "<thead><tr><th>" + esc(t("colTime")) + "</th><th>" + esc(t("colSource")) + "</th><th>" + esc(t("colModel")) + "</th><th>" + esc(t("colWorkspace")) + "</th><th>" + esc(t("colSession")) + '</th><th class="num">' + esc(t("colToken")) + '</th><th class="num">' + esc(t("colRefCost")) + "</th></tr></thead>" +
         "<tbody>" + rows + "</tbody>" +
       "</table></div>"
     );
@@ -847,30 +845,30 @@
       return (
         '<section class="gh-box">' +
           '<div class="gh-box-header">' +
-            '<div class="box-head-left"><button type="button" class="btn btn-default btn-xs" data-usage-back="1">← 返回模型排行</button><span class="box-title mono">' + esc(model) + "</span></div>" +
+            '<div class="box-head-left"><button type="button" class="btn btn-default btn-xs" data-usage-back="1">' + esc(t("backToModels")) + '</button><span class="box-title mono">' + esc(model) + "</span></div>" +
           "</div>" +
-          '<div class="empty-box">当前筛选下无该模型记录。</div>' +
+          '<div class="empty-box">' + esc(t("noModelRecords")) + "</div>" +
         "</section>"
       );
     }
 
     const srcRows = (detail.sources || []).map((sr) =>
       "<tr>" +
-        '<td data-label="来源"><span class="label">' + esc(labels.sources[sr.source] || sr.source) + "</span></td>" +
-        '<td data-label="Token" class="mono num">' + esc(fmtTokens(sr.totalTokens)) + "</td>" +
-        '<td data-label="占比" class="mono num">' + esc(sr.sharePercent) + "%</td>" +
-        '<td data-label="请求" class="mono num">' + esc(sr.requestCount) + "</td>" +
+        '<td data-label="' + esc(t("colSource")) + '"><span class="label">' + esc(labels.sources[sr.source] || sr.source) + "</span></td>" +
+        '<td data-label="' + esc(t("colToken")) + '" class="mono num">' + esc(fmtTokens(sr.totalTokens)) + "</td>" +
+        '<td data-label="' + esc(t("colShare")) + '" class="mono num">' + esc(sr.sharePercent) + "%</td>" +
+        '<td data-label="' + esc(t("colRequests")) + '" class="mono num">' + esc(sr.requestCount) + "</td>" +
       "</tr>"
     ).join("");
 
     const projRows = (detail.projects || []).map((pr) => {
-      const cm = CATEGORY_META[pr.category] || CATEGORY_META.general;
+      const cm = categoryMeta(pr.category);
       return (
         "<tr>" +
-          '<td data-label="工作区"><div class="cell-main"><span class="label ' + cm.cls + '">' + esc(cm.label) + "</span><strong>" + esc(pr.projectName) + "</strong></div>" +
+          '<td data-label="' + esc(t("colWorkspace")) + '"><div class="cell-main"><span class="label ' + cm.cls + '">' + esc(cm.label) + "</span><strong>" + esc(pr.projectName) + "</strong></div>" +
             (pr.gitBranches && pr.gitBranches.length ? '<span class="cell-sub mono">' + esc(pr.gitBranches.slice(0, 2).join(" · ")) + "</span>" : "") + "</td>" +
-          '<td data-label="Token" class="mono num">' + esc(fmtTokens(pr.totalTokens)) + "</td>" +
-          '<td data-label="请求" class="mono num">' + esc(pr.requestCount) + "</td>" +
+          '<td data-label="' + esc(t("colToken")) + '" class="mono num">' + esc(fmtTokens(pr.totalTokens)) + "</td>" +
+          '<td data-label="' + esc(t("colRequests")) + '" class="mono num">' + esc(pr.requestCount) + "</td>" +
         "</tr>"
       );
     }).join("");
@@ -879,30 +877,30 @@
       '<section class="gh-box">' +
         '<div class="gh-box-header">' +
           '<div class="box-head-left">' +
-            '<button type="button" class="btn btn-default btn-xs" data-usage-back="1">← 返回</button>' +
+            '<button type="button" class="btn btn-default btn-xs" data-usage-back="1">' + esc(t("back")) + "</button>" +
             '<span class="box-title mono">' + esc(row.model) + "</span>" +
-            ((row.rawModels || []).length > 1 ? '<span class="muted mono">合并自 ' + esc(row.rawModels.join("、")) + "</span>" : "") +
+            ((row.rawModels || []).length > 1 ? '<span class="muted mono">' + esc(t("mergedFrom", { models: row.rawModels.join(t("listSep")) })) + "</span>" : "") +
           "</div>" +
-          '<span class="muted mono">最近活跃 ' + esc(fmtTimeMs(row.lastUsedAt, false)) + "</span>" +
+          '<span class="muted mono">' + esc(t("lastActivePrefix", { time: fmtTimeMs(row.lastUsedAt, false) })) + "</span>" +
         "</div>" +
         '<div class="detail-summary-strip mono">' +
-          "<span>总计 <strong>" + esc(fmtTokens(row.totalTokens)) + "</strong>（" + esc(row.sharePercent) + "%）</span>" +
-          "<span>输入 " + esc(fmtTokens(row.inputTokens)) + "（命中 " + esc(row.cacheHitPercent) + "%）</span>" +
-          "<span>输出 " + esc(fmtTokens(row.outputTokens)) + " · 推理 " + esc(fmtTokens(row.reasoningTokens)) + "</span>" +
-          "<span>" + esc(row.requestCount) + " 回合 · " + esc(row.projectCount) + " 工作区</span>" +
-          "<span>等价参考 " + esc(fmtRefCost(row.costUsd)) + "</span>" +
+          "<span>" + t("detailTotalWithShare", { total: esc(fmtTokens(row.totalTokens)), share: esc(row.sharePercent) }) + "</span>" +
+          "<span>" + esc(t("detailInputWithHit", { input: fmtTokens(row.inputTokens), hit: row.cacheHitPercent })) + "</span>" +
+          "<span>" + esc(t("detailOutputReasoning", { output: fmtTokens(row.outputTokens), reasoning: fmtTokens(row.reasoningTokens) })) + "</span>" +
+          "<span>" + esc(t("detailTurnsProjects", { turns: row.requestCount, projects: row.projectCount })) + "</span>" +
+          "<span>" + esc(t("detailRefCost", { cost: fmtRefCost(row.costUsd) })) + "</span>" +
         "</div>" +
         '<div style="padding:16px;" class="detail-split">' +
           '<div class="gh-box">' +
-            '<div class="gh-box-header"><span class="box-title">按来源分布</span></div>' +
-            '<div class="table-scroll"><table class="gh-table"><thead><tr><th>来源</th><th class="num">Token</th><th class="num">占比</th><th class="num">请求</th></tr></thead><tbody>' + srcRows + "</tbody></table></div>" +
+            '<div class="gh-box-header"><span class="box-title">' + esc(t("bySourceTitle")) + "</span></div>" +
+            '<div class="table-scroll"><table class="gh-table"><thead><tr><th>' + esc(t("colSource")) + '</th><th class="num">' + esc(t("colToken")) + '</th><th class="num">' + esc(t("colShare")) + '</th><th class="num">' + esc(t("colRequests")) + "</th></tr></thead><tbody>" + srcRows + "</tbody></table></div>" +
           "</div>" +
           '<div class="gh-box">' +
-            '<div class="gh-box-header"><span class="box-title">按工作区与分支</span></div>' +
-            '<div class="table-scroll"><table class="gh-table"><thead><tr><th>工作区</th><th class="num">Token</th><th class="num">请求</th></tr></thead><tbody>' + projRows + "</tbody></table></div>" +
+            '<div class="gh-box-header"><span class="box-title">' + esc(t("byWorkspaceBranchTitle")) + "</span></div>" +
+            '<div class="table-scroll"><table class="gh-table"><thead><tr><th>' + esc(t("colWorkspace")) + '</th><th class="num">' + esc(t("colToken")) + '</th><th class="num">' + esc(t("colRequests")) + "</th></tr></thead><tbody>" + projRows + "</tbody></table></div>" +
           "</div>" +
         "</div>" +
-        '<div class="gh-box-header" style="border-top:1px solid var(--border);"><span class="box-title">逐笔请求明细（共 ' + esc(pager?.data?.total ?? detail.requestsTotal) + " 条）</span></div>" +
+        '<div class="gh-box-header" style="border-top:1px solid var(--border);"><span class="box-title">' + esc(t("modelRequestsTitle", { total: pager?.data?.total ?? detail.requestsTotal })) + "</span></div>" +
         renderRequestPage() +
       "</section>"
     );
@@ -914,14 +912,14 @@
       return (
         '<section class="gh-box">' +
           '<div class="gh-box-header">' +
-            '<div class="box-head-left"><button type="button" class="btn btn-default btn-xs" data-usage-back-project="1">← 返回工作区</button><span class="box-title">工作区详情</span></div>' +
+            '<div class="box-head-left"><button type="button" class="btn btn-default btn-xs" data-usage-back-project="1">' + esc(t("backToProjects")) + '</button><span class="box-title">' + esc(t("projectDetailTitle")) + "</span></div>" +
           "</div>" +
-          '<div class="empty-box">当前筛选下无该工作区记录。</div>' +
+          '<div class="empty-box">' + esc(t("noProjectRecords")) + "</div>" +
         "</section>"
       );
     }
 
-    const cm = CATEGORY_META[detail.category] || CATEGORY_META.general;
+    const cm = categoryMeta(detail.category);
     const sum = detail.summary || {};
 
     const modelRows = (detail.models || []).map((row) => {
@@ -929,19 +927,19 @@
       const srcTxt = (row.sources || []).map((s) => labels.sources[s] || s).join(" · ");
       return (
         '<tr tabindex="0" class="clickable" data-usage-open-model="' + esc(row.model) + '">' +
-          '<td data-label="模型"><div class="cell-main"><span class="legend-swatch" style="background:' + dotColor + '"></span><strong class="mono">' + esc(row.model) + "</strong></div>" +
+          '<td data-label="' + esc(t("colModel")) + '"><div class="cell-main"><span class="legend-swatch" style="background:' + dotColor + '"></span><strong class="mono">' + esc(row.model) + "</strong></div>" +
             '<span class="cell-sub">' + esc(srcTxt) + "</span></td>" +
-          '<td data-label="Token / 占比" class="mono num">' + esc(fmtTokens(row.totalTokens)) + ' <span class="muted">' + esc(row.sharePercent) + "%</span></td>" +
-          '<td data-label="回合" class="mono num">' + esc(row.requestCount) + "</td>" +
+          '<td data-label="' + esc(t("colTokenShare")) + '" class="mono num">' + esc(fmtTokens(row.totalTokens)) + ' <span class="muted">' + esc(row.sharePercent) + "%</span></td>" +
+          '<td data-label="' + esc(t("colTurns")) + '" class="mono num">' + esc(row.requestCount) + "</td>" +
         "</tr>"
       );
     }).join("");
 
     const branchRows = (detail.branches || []).map((br) =>
       "<tr>" +
-        '<td data-label="分支" class="mono">' + esc(br.branch) + "</td>" +
-        '<td data-label="Token / 占比" class="mono num">' + esc(fmtTokens(br.totalTokens)) + ' <span class="muted">' + esc(br.sharePercent) + "%</span></td>" +
-        '<td data-label="回合" class="mono num">' + esc(br.requestCount) + "</td>" +
+        '<td data-label="' + esc(t("colBranch")) + '" class="mono">' + esc(br.branch) + "</td>" +
+        '<td data-label="' + esc(t("colTokenShare")) + '" class="mono num">' + esc(fmtTokens(br.totalTokens)) + ' <span class="muted">' + esc(br.sharePercent) + "%</span></td>" +
+        '<td data-label="' + esc(t("colTurns")) + '" class="mono num">' + esc(br.requestCount) + "</td>" +
       "</tr>"
     ).join("");
 
@@ -949,35 +947,35 @@
       '<section class="gh-box">' +
         '<div class="gh-box-header">' +
           '<div class="box-head-left">' +
-            '<button type="button" class="btn btn-default btn-xs" data-usage-back-project="1">← 返回</button>' +
+            '<button type="button" class="btn btn-default btn-xs" data-usage-back-project="1">' + esc(t("back")) + "</button>" +
             '<span class="label ' + cm.cls + '">' + esc(cm.label) + "</span>" +
             '<span class="box-title">' + esc(detail.projectName) + "</span>" +
             (detail.projectPath ? '<span class="muted mono">' + esc(detail.projectPath) + "</span>" : "") +
           "</div>" +
-          '<span class="muted mono">' + esc((detail.models || []).length) + " 模型 · " + esc((detail.branches || []).length) + " 分支</span>" +
+          '<span class="muted mono">' + esc(t("modelsAndBranchesCount", { models: (detail.models || []).length, branches: (detail.branches || []).length })) + "</span>" +
         "</div>" +
         '<div class="detail-summary-strip mono">' +
-          "<span>总计 <strong>" + esc(fmtTokens(sum.totalTokens)) + "</strong></span>" +
-          "<span>输入 " + esc(fmtTokens(sum.inputTokens)) + "（命中 " + esc(sum.cacheHitPercent) + "%）</span>" +
-          "<span>输出 " + esc(fmtTokens(sum.outputTokens)) + " · 推理 " + esc(fmtTokens(sum.reasoningTokens)) + "</span>" +
-          "<span>" + esc(sum.requestCount) + " 回合</span>" +
-          "<span>等价参考 " + esc(fmtRefCost(sum.costUsd)) + "</span>" +
+          "<span>" + t("detailTotalOnly", { total: esc(fmtTokens(sum.totalTokens)) }) + "</span>" +
+          "<span>" + esc(t("detailInputWithHit", { input: fmtTokens(sum.inputTokens), hit: sum.cacheHitPercent })) + "</span>" +
+          "<span>" + esc(t("detailOutputReasoning", { output: fmtTokens(sum.outputTokens), reasoning: fmtTokens(sum.reasoningTokens) })) + "</span>" +
+          "<span>" + esc(t("turnsCount", { count: sum.requestCount })) + "</span>" +
+          "<span>" + esc(t("detailRefCost", { cost: fmtRefCost(sum.costUsd) })) + "</span>" +
         "</div>" +
         '<div style="padding:16px;" class="detail-split">' +
           '<div class="gh-box">' +
-            '<div class="gh-box-header"><span class="box-title">该工作区模型消耗构成</span><span class="muted">点击模型可继续下钻</span></div>' +
-            '<div class="table-scroll"><table class="gh-table"><thead><tr><th>模型</th><th class="num">Token / 占比</th><th class="num">回合</th></tr></thead><tbody>' +
-              (modelRows || '<tr><td colspan="3" class="empty-box">无数据</td></tr>') +
+            '<div class="gh-box-header"><span class="box-title">' + esc(t("projectModelsTitle")) + '</span><span class="muted">' + esc(t("clickModelDrill")) + "</span></div>" +
+            '<div class="table-scroll"><table class="gh-table"><thead><tr><th>' + esc(t("colModel")) + '</th><th class="num">' + esc(t("colTokenShare")) + '</th><th class="num">' + esc(t("colTurns")) + "</th></tr></thead><tbody>" +
+              (modelRows || '<tr><td colspan="3" class="empty-box">' + esc(t("noData")) + "</td></tr>") +
             "</tbody></table></div>" +
           "</div>" +
           '<div class="gh-box">' +
-            '<div class="gh-box-header"><span class="box-title">Git 分支消耗排行</span></div>' +
-            '<div class="table-scroll"><table class="gh-table"><thead><tr><th>分支</th><th class="num">Token / 占比</th><th class="num">回合</th></tr></thead><tbody>' +
-              (branchRows || '<tr><td colspan="3" class="empty-box">无分支数据</td></tr>') +
+            '<div class="gh-box-header"><span class="box-title">' + esc(t("gitBranchesTitle")) + "</span></div>" +
+            '<div class="table-scroll"><table class="gh-table"><thead><tr><th>' + esc(t("colBranch")) + '</th><th class="num">' + esc(t("colTokenShare")) + '</th><th class="num">' + esc(t("colTurns")) + "</th></tr></thead><tbody>" +
+              (branchRows || '<tr><td colspan="3" class="empty-box">' + esc(t("noBranchData")) + "</td></tr>") +
             "</tbody></table></div>" +
           "</div>" +
         "</div>" +
-        '<div class="gh-box-header" style="border-top:1px solid var(--border);"><span class="box-title">该工作区请求明细（共 ' + esc(pager?.data?.total ?? detail.requestsTotal) + " 条）</span></div>" +
+        '<div class="gh-box-header" style="border-top:1px solid var(--border);"><span class="box-title">' + esc(t("projectRequestsTitle", { total: pager?.data?.total ?? detail.requestsTotal })) + "</span></div>" +
         renderRequestPage() +
       "</section>"
     );
@@ -1015,7 +1013,7 @@
     let bodyHtml = "";
     if (sub === "models") {
       if (!models.length) {
-        bodyHtml = '<div class="empty-box">当前筛选下暂无模型用量。</div>';
+        bodyHtml = '<div class="empty-box">' + esc(t("emptyModels")) + "</div>";
       } else {
         const sortedModels = sortRows(models, u.modelSort, (r, k) => {
           if (k === "genTokens") return Number(r.outputTokens || 0) + Number(r.reasoningTokens || 0);
@@ -1026,75 +1024,75 @@
           const srcTags = (row.sources || []).map((s) => '<span class="label">' + esc(labels.sources[s] || s) + "</span>").join(" ");
           return (
             '<tr tabindex="0" class="clickable" data-usage-open-model="' + esc(row.model) + '">' +
-              '<td data-label="模型">' +
+              '<td data-label="' + esc(t("colModel")) + '">' +
                 '<div class="cell-main"><span class="legend-swatch" style="background:' + dotColor + '"></span><strong class="mono">' + esc(row.model) + "</strong> " + srcTags + "</div>" +
               "</td>" +
-              '<td data-label="总 Token" class="mono num">' +
+              '<td data-label="' + esc(t("colTotalToken")) + '" class="mono num">' +
                 '<div class="share-box">' +
                   '<span><strong>' + esc(fmtTokens(row.totalTokens)) + '</strong> <span class="muted">' + esc(row.sharePercent) + "%</span></span>" +
                   '<span class="share-bar"><span class="share-bar-fill" style="width:' + Math.max(2, Math.min(100, Math.round(row.sharePercent || 0))) + "%;background:" + dotColor + '"></span></span>' +
                 "</div>" +
               "</td>" +
-              '<td data-label="输入 / 缓存命中" class="mono num">' + esc(fmtTokens(row.inputTokens)) + '<span class="cell-sub">命中 ' + esc(row.cacheHitPercent) + "%</span></td>" +
-              '<td data-label="输出 / 推理" class="mono num">' + esc(fmtTokens(row.outputTokens)) + (row.reasoningTokens ? '<span class="cell-sub">推理 ' + esc(fmtTokens(row.reasoningTokens)) + "</span>" : "") + "</td>" +
-              '<td data-label="请求数" class="mono num">' + esc(row.requestCount) + '<span class="cell-sub">' + esc(row.projectCount) + " 工作区</span></td>" +
-              '<td data-label="等价参考" class="mono num muted">' + esc(fmtRefCost(row.costUsd)) + "</td>" +
-              '<td data-label="最近活跃" class="mono num muted">' + esc(fmtTimeMs(row.lastUsedAt, false)) + "</td>" +
+              '<td data-label="' + esc(t("colInputCache")) + '" class="mono num">' + esc(fmtTokens(row.inputTokens)) + '<span class="cell-sub">' + esc(t("hitSub", { pct: row.cacheHitPercent })) + "</span></td>" +
+              '<td data-label="' + esc(t("colOutputReasoning")) + '" class="mono num">' + esc(fmtTokens(row.outputTokens)) + (row.reasoningTokens ? '<span class="cell-sub">' + esc(t("reasoningSub", { tokens: fmtTokens(row.reasoningTokens) })) + "</span>" : "") + "</td>" +
+              '<td data-col="requests" data-label="' + esc(t("colRequestsCount")) + '" class="mono num">' + esc(row.requestCount) + '<span class="cell-sub">' + esc(t("workspaceCountSub", { count: row.projectCount })) + "</span></td>" +
+              '<td data-col="cost" data-label="' + esc(t("colRefCost")) + '" class="mono num muted">' + esc(fmtRefCost(row.costUsd)) + "</td>" +
+              '<td data-label="' + esc(t("colLastActive")) + '" class="mono num muted">' + esc(fmtTimeMs(row.lastUsedAt, false)) + "</td>" +
             "</tr>"
           );
         }).join("");
         bodyHtml =
           '<div class="table-scroll"><table class="gh-table">' +
             "<thead><tr>" +
-              "<th>模型</th>" +
-              '<th class="num">' + renderSortHeader("models", "totalTokens", "总 Token / 占比", u.modelSort) + "</th>" +
-              '<th class="num">' + renderSortHeader("models", "inputTokens", "输入 / 命中率", u.modelSort) + "</th>" +
-              '<th class="num">' + renderSortHeader("models", "genTokens", "输出 / 推理", u.modelSort) + "</th>" +
-              '<th class="num">' + renderSortHeader("models", "requestCount", "回合数", u.modelSort) + "</th>" +
-              '<th class="num">' + renderSortHeader("models", "costUsd", "等价参考", u.modelSort) + "</th>" +
-              '<th class="num">' + renderSortHeader("models", "lastUsedAt", "最近活跃", u.modelSort) + "</th>" +
+              "<th>" + esc(t("colModel")) + "</th>" +
+              '<th class="num">' + renderSortHeader("models", "totalTokens", t("colTotalTokenShare"), u.modelSort) + "</th>" +
+              '<th class="num">' + renderSortHeader("models", "inputTokens", t("colInputCacheShort"), u.modelSort) + "</th>" +
+              '<th class="num">' + renderSortHeader("models", "genTokens", t("colOutputReasoning"), u.modelSort) + "</th>" +
+              '<th class="num">' + renderSortHeader("models", "requestCount", t("colTurnsCount"), u.modelSort) + "</th>" +
+              '<th class="num">' + renderSortHeader("models", "costUsd", t("colRefCost"), u.modelSort) + "</th>" +
+              '<th class="num">' + renderSortHeader("models", "lastUsedAt", t("colLastActive"), u.modelSort) + "</th>" +
             "</tr></thead>" +
             "<tbody>" + rows + "</tbody>" +
           "</table></div>";
       }
     } else if (sub === "projects") {
       if (!projects.length) {
-        bodyHtml = '<div class="empty-box">当前筛选下暂无工作区记录。</div>';
+        bodyHtml = '<div class="empty-box">' + esc(t("emptyProjects")) + "</div>";
       } else {
         const totalTok = Math.max(1, Number((dash.summary && dash.summary.totalTokens) || 1));
         const sortedProjs = sortRows(projects, u.projectSort, (r, k) => r[k]);
         const rows = sortedProjs.map((pr) => {
-          const cm = CATEGORY_META[pr.category] || CATEGORY_META.general;
+          const cm = categoryMeta(pr.category);
           const share = Math.round(((pr.totalTokens || 0) * 1000) / totalTok) / 10;
           const srcTxt = (pr.sources || []).map((s) => labels.sources[s] || s).join(" · ");
-          const brTxt = (pr.gitBranches || []).slice(0, 2).join("、") + ((pr.gitBranches || []).length > 2 ? " 等" : "");
+          const brTxt = (pr.gitBranches || []).slice(0, 2).join(t("listSep")) + ((pr.gitBranches || []).length > 2 ? t("etcSuffix") : "");
           const pkey = pr.key || pr.projectPath || pr.projectName || "unknown";
           return (
             '<tr tabindex="0" class="clickable" data-usage-open-project="' + esc(pkey) + '">' +
-              '<td data-label="工作区">' +
+              '<td data-label="' + esc(t("colWorkspace")) + '">' +
                 '<div class="cell-main"><span class="label ' + cm.cls + '">' + esc(cm.label) + "</span><strong>" + esc(pr.projectName) + "</strong></div>" +
                 (pr.projectPath ? '<span class="cell-sub mono">' + esc(pr.projectPath) + "</span>" : "") +
               "</td>" +
-              '<td data-label="分支" class="mono muted">' + esc(brTxt || "—") + "</td>" +
-              '<td data-label="来源" class="muted">' + esc(srcTxt || "—") + "</td>" +
-              '<td data-label="总 Token" class="mono num">' +
+              '<td data-label="' + esc(t("colBranch")) + '" class="mono muted">' + esc(brTxt || "—") + "</td>" +
+              '<td data-label="' + esc(t("colSource")) + '" class="muted">' + esc(srcTxt || "—") + "</td>" +
+              '<td data-label="' + esc(t("colTotalToken")) + '" class="mono num">' +
                 '<div class="share-box">' +
                   '<span><strong>' + esc(fmtTokens(pr.totalTokens)) + '</strong> <span class="muted">' + esc(share) + "%</span></span>" +
                   '<span class="share-bar"><span class="share-bar-fill" style="width:' + Math.max(2, Math.min(100, Math.round(share))) + '%"></span></span>' +
                 "</div>" +
               "</td>" +
-              '<td data-label="回合数" class="mono num">' + esc(pr.requestCount) + "</td>" +
-              '<td data-label="最近活跃" class="mono num muted">' + esc(fmtTimeMs(pr.lastUsedAt, false)) + "</td>" +
+              '<td data-col="requests" data-label="' + esc(t("colTurnsCount")) + '" class="mono num">' + esc(pr.requestCount) + "</td>" +
+              '<td data-label="' + esc(t("colLastActive")) + '" class="mono num muted">' + esc(fmtTimeMs(pr.lastUsedAt, false)) + "</td>" +
             "</tr>"
           );
         }).join("");
         bodyHtml =
           '<div class="table-scroll"><table class="gh-table">' +
             "<thead><tr>" +
-              "<th>工作区</th><th>分支</th><th>来源</th>" +
-              '<th class="num">' + renderSortHeader("projects", "totalTokens", "总 Token / 占比", u.projectSort) + "</th>" +
-              '<th class="num">' + renderSortHeader("projects", "requestCount", "回合数", u.projectSort) + "</th>" +
-              '<th class="num">' + renderSortHeader("projects", "lastUsedAt", "最近活跃", u.projectSort) + "</th>" +
+              "<th>" + esc(t("colWorkspace")) + "</th><th>" + esc(t("colBranch")) + "</th><th>" + esc(t("colSource")) + "</th>" +
+              '<th class="num">' + renderSortHeader("projects", "totalTokens", t("colTotalTokenShare"), u.projectSort) + "</th>" +
+              '<th class="num">' + renderSortHeader("projects", "requestCount", t("colTurnsCount"), u.projectSort) + "</th>" +
+              '<th class="num">' + renderSortHeader("projects", "lastUsedAt", t("colLastActive"), u.projectSort) + "</th>" +
             "</tr></thead>" +
             "<tbody>" + rows + "</tbody>" +
           "</table></div>";
@@ -1106,12 +1104,12 @@
     return (
       '<section class="gh-box">' +
         '<div class="gh-box-header">' +
-          '<div class="subtab-bar" role="tablist" aria-label="用量明细维度">' +
-            '<button type="button" class="subtab-btn' + (sub === "models" ? " active" : "") + '" data-usage-subview="models">按模型 <span class="counter-pill mono">' + esc(models.length) + "</span></button>" +
-            '<button type="button" class="subtab-btn' + (sub === "projects" ? " active" : "") + '" data-usage-subview="projects">按工作区 <span class="counter-pill mono">' + esc(projects.length) + "</span></button>" +
-            '<button type="button" class="subtab-btn' + (sub === "requests" ? " active" : "") + '" data-usage-subview="requests">请求明细 <span class="counter-pill mono">' + esc(pager?.data?.total ?? dash.requestsTotal ?? 0) + "</span></button>" +
+          '<div class="subtab-bar" role="tablist" aria-label="' + esc(t("subviewAria")) + '">' +
+            '<button type="button" class="subtab-btn' + (sub === "models" ? " active" : "") + '" data-usage-subview="models">' + esc(t("subviewModels")) + ' <span class="counter-pill mono">' + esc(models.length) + "</span></button>" +
+            '<button type="button" class="subtab-btn' + (sub === "projects" ? " active" : "") + '" data-usage-subview="projects">' + esc(t("subviewProjects")) + ' <span class="counter-pill mono">' + esc(projects.length) + "</span></button>" +
+            '<button type="button" class="subtab-btn' + (sub === "requests" ? " active" : "") + '" data-usage-subview="requests">' + esc(t("subviewRequests")) + ' <span class="counter-pill mono">' + esc(pager?.data?.total ?? dash.requestsTotal ?? 0) + "</span></button>" +
           "</div>" +
-          '<span class="muted">' + (sub === "models" ? "点击表头排序 · 点击模型行下钻详情" : (sub === "projects" ? "点击工作区行查看内部模型与分支构成" : "按时间倒序")) + "</span>" +
+          '<span class="muted">' + esc(sub === "models" ? t("subviewModelsHint") : (sub === "projects" ? t("subviewProjectsHint") : t("subviewRequestsHint"))) + "</span>" +
         "</div>" +
         bodyHtml +
       "</section>"
@@ -1125,15 +1123,15 @@
     const u = state.usage;
 
     if (u.loading && !u.data) {
-      body.innerHTML = '<div class="gh-box skeleton-box">正在读取本机用量…</div>';
+      body.innerHTML = '<div class="gh-box skeleton-box">' + esc(t("loadingLocalUsage")) + "</div>";
       return;
     }
 
     if (!u.data || !u.data.dashboard) {
       body.innerHTML =
         '<div class="gh-box empty-box">' +
-          esc(u.error || "尚未加载用量数据") +
-          '<div style="margin-top:10px;"><button type="button" class="btn btn-default btn-sm" id="btn-usage-retry">重试</button></div>' +
+          esc(u.error || t("notLoadedYet")) +
+          '<div style="margin-top:10px;"><button type="button" class="btn btn-default btn-sm" id="btn-usage-retry">' + esc(t("retry")) + "</button></div>" +
         "</div>";
       const retryBtn = document.getElementById("btn-usage-retry");
       if (retryBtn) retryBtn.addEventListener("click", () => loadUsage(false));
@@ -1332,7 +1330,7 @@
 
       const item = dataList[idx];
       const rowsHtml = item.isFuture
-        ? '<div class="muted">尚未到达该时段</div>'
+        ? '<div class="muted">' + esc(t("tipFutureBody")) + "</div>"
         : (item.rows.length
           ? item.rows.map((r) =>
               '<div class="chart-tip-row">' +
@@ -1340,12 +1338,12 @@
                 '<span class="chart-tip-val mono">' + esc(fmtTokens(r.tokens)) + "</span>" +
               "</div>"
             ).join("")
-          : '<div class="muted">该时段无调用记录</div>');
+          : '<div class="muted">' + esc(t("tipEmptyBody")) + "</div>");
 
       tipEl.innerHTML =
         '<div class="chart-tip-head">' +
           '<span class="chart-tip-title mono">' + esc(item.title) + "</span>" +
-          '<span class="chart-tip-total mono">' + (item.isFuture ? "未到时段" : esc(fmtTokens(item.totalTokens)) + " · " + esc(item.requestCount) + " 次") + "</span>" +
+          '<span class="chart-tip-total mono">' + (item.isFuture ? esc(t("tipFutureHead")) : esc(t("tipTotalCalls", { total: fmtTokens(item.totalTokens), count: item.requestCount }))) + "</span>" +
         "</div>" +
         '<div class="chart-tip-rows">' + rowsHtml + "</div>" +
         (item.hint ? '<div class="chart-tip-hint">' + esc(item.hint) + "</div>" : "");
