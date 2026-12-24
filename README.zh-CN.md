@@ -9,7 +9,7 @@
 **面向 [Orca](https://orca.so) 的本地优先、100% 只读多模型 Token 用量与费用参考插件**<br />
 在一个交互式侧栏面板中统一汇总 **Antigravity · Claude Code · Codex · OpenCode · Gemini CLI · pi** 用量。
 
-[![Release](https://img.shields.io/badge/release-v0.2.0-58a6ff?style=flat-square&labelColor=161b22)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.0)
+[![Release](https://img.shields.io/badge/release-v0.2.1-58a6ff?style=flat-square&labelColor=161b22)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.1)
 [![CI](https://img.shields.io/github/actions/workflow/status/Eleanore2018/orca-usage-dashboard/ci.yml?branch=main&style=flat-square&label=CI&labelColor=161b22)](https://github.com/Eleanore2018/orca-usage-dashboard/actions/workflows/ci.yml)
 [![Orca](https://img.shields.io/badge/Orca-%3E%3D1.4.248-1f6feb?style=flat-square&labelColor=161b22)](https://orca.so)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.18.0-3fb950?style=flat-square&labelColor=161b22)](https://nodejs.org)

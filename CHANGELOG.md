@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.2.1] — 2026-12-24
+
+### Added
+- **Unified Brand Icon (`assets/icon.png`, `assets/icon.svg`)**: Configured top-level `icon` in `orca-plugin.json` for Orca Settings & marketplace listings, and upgraded the sidebar header logo to match.
+
+### Fixed
+- **Status Bar Click on Installed Plugins**: Dynamically resolve the installed plugin key (`eleanore2018.multi-model-usage` or any fork `<publisher>.multi-model-usage`) in `multi-model-usage.open`, prioritize `ORCA_CLI_COMMAND` / app bundle CLI paths, and cache the winning open target for instant subsequent clicks.
+- **Narrow Sidebar Trend Header Overlap**: Scoped the floating `Total` / `Other` legend rule in `preview/sidebar.css` via `:not(:has(.label-ok))` so it never collides with the green live-hour badge in Today view.
+
+---
+
 ## [0.2.0] — 2026-12-24
 
 ### Added
@@ -29,5 +40,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Private Local SQLite Ledger & Bounded Recovery Snapshots**: Transactional history retention in `~/.local/share/orca-usage-ledger/usage.sqlite` (`0700`/`0600`) with host-bounded v3 recovery snapshots and optional local Unix Domain Socket IPC (`src/usage-link.ts`).
 - **Zero Runtime Dependencies**: Pure Node.js (`>=22.18.0`, built-in `node:sqlite` and native TypeScript execution) with cross-platform CI (`macOS`, `Linux`, `Windows`).
 
+[0.2.1]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.1.0

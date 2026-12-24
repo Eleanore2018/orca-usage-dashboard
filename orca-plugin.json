@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "multi-model-usage",
   "name": "Multi-Model Usage Dashboard",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Local-first, read-only token & cost analytics across Antigravity, Claude Code, Codex, OpenCode, Gemini CLI, and pi.",
   "icon": "assets/icon.png",
   "cover": {

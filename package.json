@@ -1,6 +1,6 @@
 {
   "name": "multi-model-usage",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Local-first multi-model token usage dashboard plugin for Orca across Antigravity, Claude Code, Codex, OpenCode, Gemini CLI, and pi.",
   "license": "MIT",
   "author": "multi-model-usage contributors",
