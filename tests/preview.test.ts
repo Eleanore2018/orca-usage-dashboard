@@ -16,7 +16,7 @@ async function mountPreview(
   delayUpdate = false,
   externalDashboardUrl: string | null = null,
   storageMap?: Map<string, unknown>,
-  i18nOptions?: { locale?: string; settingsMap?: Map<string, unknown> }
+  i18nOptions?: { locale?: string; settingsMap?: Map<string, unknown>; events?: UsageBatch['events'] }
 ) {
   let now = new Date(initial).getTime()
   const clock = class extends Date {
@@ -27,7 +27,7 @@ async function mountPreview(
   const refresh = new Promise<void>(resolve => { releaseRefresh = resolve })
   const batch: UsageBatch = {
     revision: 'same', statuses: [], lastRefreshMs: now, scanMs: 0,
-    events: [{
+    events: i18nOptions?.events ?? [{
       id: 'test', dedupeKey: 'test', timestampMs: new Date('2026-12-07T12:00:00').getTime(),
       model: 'example', rawModel: 'example', source: 'codex', dataKind: 'detail', confidence: 'high',
       sessionId: 's', sessionTitle: null, projectName: null, projectPath: null, gitBranch: null,
@@ -74,7 +74,7 @@ async function mountPreview(
   const document = {
     ...node('doc'), title: '', body: node('body'), documentElement: { clientWidth: 370, setAttribute() {} }, getElementById: node,
     querySelectorAll: (selector: string) => {
-      if (selector === '[data-usage-range]') return [node('7d')]
+      if (selector === '[data-usage-range]') return [node('today'), node('week'), node('7d'), node('30d'), node('all')]
       if (selector === '[data-usage-scope]') return [node('coding')]
       return []
     }
@@ -441,4 +441,106 @@ test('filter button badge, collapsed active chips bar, individual chip removal, 
   await settle()
   assert.equal(view.calls[view.calls.length - 1].filter?.range, 'today')
   assert.equal(view.resetButton.classList.contains('hidden'), true)
+})
+
+test('status meta uses clear 已同步 wording instead of 共享 and heatmap adapts across all 5 ranges + multi-year', async () => {
+  const mkEv = (id: string, iso: string, tokens: number, costUsd: number | null) => ({
+    id, dedupeKey: id, timestampMs: new Date(iso).getTime(),
+    model: 'gpt-5', rawModel: 'gpt-5', source: 'codex' as const, dataKind: 'detail' as const, confidence: 'high' as const,
+    sessionId: 's1', sessionTitle: null, projectName: 'repo', projectPath: '/repo', gitBranch: 'main',
+    inputTokens: tokens, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0, reasoningTokens: 0,
+    requestCount: 2, status: 'success' as const, costKind: (costUsd != null ? 'reported' : 'unpriced') as const, costUsd
+  })
+
+  // 1) Status label uses 已同步 (zh-CN) and Synced (en)
+  const shortEvents = [
+    mkEv('e1', '2026-12-24T10:00:00', 1200, 0.5),
+    mkEv('e2', '2026-12-20T14:00:00', 800, 0.3),
+    mkEv('e3', '2026-12-01T16:00:00', 500, 0.2)
+  ]
+  const view = await mountPreview('2026-12-24T19:30:00', undefined, false, null, undefined, { events: shortEvents })
+  assert.ok(view.node('usage-scan-meta').textContent.startsWith('已同步 · '))
+  assert.ok(!view.node('usage-scan-meta').textContent.includes('共享'))
+  assert.ok(view.html().includes('data-chart-mode="heatmap"'))
+
+  // 2) Switch to heatmap mode on today -> renders unified matrix-style 1x24 strip + summary
+  view.click('data-chart-mode', 'heatmap')
+  await settle()
+  assert.ok(view.html().includes('hm-matrix-grid hm-today-grid'))
+  assert.ok(view.html().includes('hm-matrix-row-lbl'))
+  assert.ok(view.html().includes('hm-summary'))
+  assert.ok(view.html().includes('合计 1.2K'))
+  assert.ok(view.html().includes('峰值 10:00 (1.2K)'))
+  assert.ok(view.html().includes('今日 24 小时热力图'))
+  assert.ok(view.html().includes('data-hm-metric="cost"'))
+
+  // Switch metric to cost -> summary switches to cost total & peak
+  view.click('data-hm-metric', 'cost')
+  await settle()
+  assert.ok(view.html().includes('data-hm-metric="cost" aria-pressed="true"'))
+  assert.ok(view.html().includes('合计 ~$0.50'))
+
+  // 3) Switch range to 7d -> renders daily x 24h matrix + summary
+  view.emit('7dclick')
+  await settle()
+  assert.ok(view.html().includes('hm-matrix-grid'))
+  assert.ok(view.html().includes('hm-summary'))
+  assert.ok(view.html().includes('近 7 天每日 × 24h 热力图'))
+
+  // 4) Switch range to 30d -> renders 7-column full-width monthly calendar with soft tile legend
+  view.emit('30dclick')
+  await settle()
+  assert.ok(view.html().includes('hm-month-grid'))
+  assert.ok(view.html().includes('hm-legend is-tile-scale'))
+  assert.ok(view.html().includes('data-hm-sub="schedule"'))
+
+  // Click a calendar day -> opens inline 24h drill-down
+  view.click('data-usage-date', '2026-12-24')
+  await settle()
+  assert.ok(view.html().includes('hourly-panel'))
+  assert.ok(view.html().includes('hm-hourly-inline'))
+
+  // Toggle to weekday x 24h schedule
+  view.click('data-hm-sub', 'schedule')
+  await settle()
+  assert.ok(view.html().includes('hm-matrix-grid-weekday'))
+  assert.ok(view.html().includes('作息热力图'))
+
+  // Toggle back to calendar; short history (<=42d) on "all" still uses 7-column full-width calendar
+  view.click('data-hm-sub', 'calendar')
+  view.emit('allclick')
+  await settle()
+  assert.ok(view.html().includes('hm-month-grid'))
+
+  // 5) Medium history (43..180d) on "all" renders 26-week contribution wall
+  const medEvents = [
+    mkEv('m1', '2026-09-15T10:00:00', 1000, 0.4),
+    mkEv('m2', '2026-12-24T10:00:00', 2000, 0.8)
+  ]
+  const medView = await mountPreview('2026-12-24T19:30:00', undefined, false, null, undefined, { events: medEvents })
+  medView.click('data-chart-mode', 'heatmap')
+  medView.emit('allclick')
+  await settle()
+  assert.ok(medView.html().includes('--hm-weeks:26'))
+  assert.ok(!medView.html().includes('data-hm-year='))
+
+  // 6) Multi-year history (>371d) on "all" renders 53-week wall with year switcher
+  const multiYearEvents = [
+    mkEv('y1', '2025-06-10T10:00:00', 900, 0.3),
+    mkEv('y2', '2026-12-24T10:00:00', 2500, 0.9)
+  ]
+  const multiView = await mountPreview('2026-12-24T19:30:00', undefined, false, null, undefined, { events: multiYearEvents })
+  multiView.click('data-chart-mode', 'heatmap')
+  multiView.emit('allclick')
+  await settle()
+  assert.ok(multiView.html().includes('--hm-weeks:53'))
+  assert.ok(multiView.html().includes('data-hm-year="rolling"'))
+  assert.ok(multiView.html().includes('data-hm-year="2025"'))
+  assert.ok(multiView.html().includes('data-hm-year="2026"'))
+
+  // Switch year to 2025
+  multiView.click('data-hm-year', '2025')
+  await settle()
+  assert.ok(multiView.html().includes('data-hm-year="2025" aria-pressed="true"'))
+  assert.ok(multiView.html().includes('data-usage-date="2025-06-10"'))
 })

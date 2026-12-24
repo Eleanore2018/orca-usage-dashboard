@@ -1,6 +1,6 @@
 // 洞察视图从单个已提交批次计算，保留场景、工作区及跨日对比，不经过面板的传输裁剪。
 import { aggregateMatched, buildRequirementReconciliation, buildSessionRows, dayRowsOf, dedupeUsageEvents, filterByRequirement, filterUniqueEvents, matchedModelDetail, matchedReqIdsOf, normalizeFilter, projectKeyOf, requirementLinkMap, SESSION_ROW_LIMIT } from './aggregate.ts'
-import { SOURCE_CAPABILITIES, AGGREGATE_UNSUPPORTED, SOURCE_LABELS, eventTotalTokens, type DashboardDayRow, type DashboardProjectRow, type RequirementLink, type UsageEvent, type UsageFilter } from './protocol.ts'
+import { SOURCE_CAPABILITIES, AGGREGATE_UNSUPPORTED, SOURCE_LABELS, eventTotalTokens, type DashboardDayRow, type DashboardProjectRow, type HeatmapCell, type HeatmapData, type HeatmapDailyHoursRow, type HeatmapDayCell, type RequirementLink, type UsageEvent, type UsageFilter, type UsageRange } from './protocol.ts'
 import type { AllSourcesResult } from './sources/index.ts'
 import { toLocalDateKey } from './date-range.ts'
 
@@ -129,6 +129,9 @@ function buildHourlyView(dayEvents: UsageEvent[], targetDate: string, rangeDays:
       isFuture: isToday && hour > currentHourIdx,
       totalTokens: 0,
       requestCount: 0,
+      pricedCostUsd: 0,
+      pricedEventCount: 0,
+      unpricedEventCount: 0,
       byModel: new Map<string, number>()
     }
   })
@@ -149,13 +152,19 @@ function buildHourlyView(dayEvents: UsageEvent[], targetDate: string, rangeDays:
     const req = ev.requestCount
     slot.totalTokens += tok
     slot.requestCount += req
+    if (ev.costUsd != null) {
+      slot.pricedCostUsd += ev.costUsd
+      slot.pricedEventCount += 1
+    } else {
+      slot.unpricedEventCount += 1
+    }
     totalTokens += tok
     requestCount += req
     const m = ev.model || 'unknown'
     slot.byModel.set(m, (slot.byModel.get(m) || 0) + tok)
   }
 
-  let peakHour: Omit<typeof hours[number], 'byModel' | 'isCurrent' | 'isFuture'> | null = null
+  let peakHour: { hour: number; endHour: number; tickLabel: string; label: string; totalTokens: number; requestCount: number } | null = null
   const outHours = hours.map((slot) => {
     const models = [...slot.byModel]
       .map(([model, tok]) => ({ model, totalTokens: tok }))
@@ -169,6 +178,8 @@ function buildHourlyView(dayEvents: UsageEvent[], targetDate: string, rangeDays:
       isFuture: slot.isFuture,
       totalTokens: slot.totalTokens,
       requestCount: slot.requestCount,
+      costUsd: slot.pricedEventCount > 0 ? Math.round(slot.pricedCostUsd * 10000) / 10000 : null,
+      unpricedEventCount: slot.unpricedEventCount,
       models
     }
     if (slot.totalTokens > 0 && (!peakHour || slot.totalTokens > peakHour.totalTokens)) {
@@ -268,6 +279,91 @@ function buildProjectDetail(filtered: UsageEvent[], filter: UsageFilter, project
   }
 }
 
+/** 汇总当前筛选范围的热力图数据（按日 + 短周期每日×24h + 7×24 星期作息矩阵）。
+ * 小时矩阵严格只统计 detail 明细行，非明细汇总行计入 unassignedHourlyTokens，避免假时间戳扭曲作息分布。 */
+function buildHeatmap(rangeEvents: UsageEvent[], rangeKind: UsageRange, nowMs: number): HeatmapData {
+  const refNowMs = Number.isFinite(nowMs) ? nowMs : Date.now()
+  const nowDate = new Date(refNowMs)
+  const todayKey = toLocalDateKey(refNowMs)
+  const currentHour = nowDate.getHours()
+
+  type Bucket = { totalTokens: number; requestCount: number; pricedCostUsd: number; pricedEventCount: number; unpricedEventCount: number }
+  const emptyBucket = (): Bucket => ({ totalTokens: 0, requestCount: 0, pricedCostUsd: 0, pricedEventCount: 0, unpricedEventCount: 0 })
+  const addBucket = (b: Bucket, ev: UsageEvent, tok: number) => {
+    b.totalTokens += tok
+    b.requestCount += ev.requestCount
+    if (ev.costUsd != null) {
+      b.pricedCostUsd += ev.costUsd
+      b.pricedEventCount += 1
+    } else {
+      b.unpricedEventCount += 1
+    }
+  }
+  const toCell = (b: Bucket): HeatmapCell => ({
+    totalTokens: b.totalTokens,
+    requestCount: b.requestCount,
+    costUsd: b.pricedEventCount > 0 ? Math.round(b.pricedCostUsd * 10000) / 10000 : null,
+    unpricedEventCount: b.unpricedEventCount
+  })
+
+  // 1. 预置短周期每日×24h 骨架（today=1行, week=周一~周日 7行, 7d=近7天 7行），长周期为 null 节省传输体积
+  const dailyHourMap = new Map<string, Bucket[]>()
+  const dailyHourOrder: string[] = []
+  if (rangeKind === 'today' || rangeKind === 'week' || rangeKind === '7d') {
+    const startOffset = rangeKind === 'today' ? 0 : rangeKind === 'week' ? -((nowDate.getDay() + 6) % 7) : -6
+    const rowCount = rangeKind === 'today' ? 1 : 7
+    for (let i = 0; i < rowCount; i++) {
+      const key = toLocalDateKey(new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() + startOffset + i).getTime())
+      dailyHourOrder.push(key)
+      dailyHourMap.set(key, Array.from({ length: 24 }, emptyBucket))
+    }
+  }
+
+  // 2. 单遍扫描事件填充按日、每日×24h 与 7×24 星期矩阵
+  const daysMap = new Map<string, Bucket>()
+  const weekdayBuckets: Bucket[][] = Array.from({ length: 7 }, () => Array.from({ length: 24 }, emptyBucket))
+  let unassignedHourlyTokens = 0
+
+  for (const ev of rangeEvents) {
+    const tok = eventTotalTokens(ev)
+    const d = new Date(ev.timestampMs)
+    const dateKey = toLocalDateKey(ev.timestampMs)
+    let dayBucket = daysMap.get(dateKey)
+    if (!dayBucket) {
+      dayBucket = emptyBucket()
+      daysMap.set(dateKey, dayBucket)
+    }
+    addBucket(dayBucket, ev, tok)
+
+    if (ev.dataKind !== 'detail') {
+      unassignedHourlyTokens += tok
+      continue
+    }
+    const hour = d.getHours()
+    const dow = (d.getDay() + 6) % 7
+    addBucket(weekdayBuckets[dow][hour], ev, tok)
+    const row = dailyHourMap.get(dateKey)
+    if (row) addBucket(row[hour], ev, tok)
+  }
+
+  const days: HeatmapDayCell[] = [...daysMap.entries()]
+    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    .map(([date, b]) => ({ date, ...toCell(b) }))
+
+  const dailyHours: HeatmapDailyHoursRow[] | null = dailyHourOrder.length
+    ? dailyHourOrder.map((date) => ({ date, hours: dailyHourMap.get(date)!.map(toCell) }))
+    : null
+
+  return {
+    todayKey,
+    currentHour,
+    days,
+    dailyHours,
+    weekdayHours: weekdayBuckets.map((row) => row.map(toCell)),
+    unassignedHourlyTokens
+  }
+}
+
 /** 网页请求上限与旧桥接一致。 */
 function normalizeLimit(raw: unknown) {
   const n = Number(raw)
@@ -311,11 +407,15 @@ export function buildInsights(batch: UsageBatch, req: InsightsRequest, home: str
     }
   }
   annotateAttribution(dashboard.requests)
-  // 网页保留完整周期的日期条，单日指标与分时仅使用选中日。
-  // 日期条与顶部场景 KPI 同受需求筛选约束：聚焦单日不得跳回全局未筛选总量（对账基准仍为筛选前全量）。
+  // 网页保留完整周期的日期条与热力图，单日指标与分时仅使用选中日。
+  // 日期条、热力图与顶部场景 KPI 同受需求筛选约束：聚焦单日不得跳回全局未筛选总量（对账基准仍为筛选前全量）。
+  const rangeFiltered = filter.selectedDate
+    ? filterByRequirement(scopeEvents(range, scope, home), filter.requirementId, links)
+    : filtered
   if (filter.selectedDate) {
-    dashboard.days = dayRowsOf(filterByRequirement(scopeEvents(range, scope, home), filter.requirementId, links))
+    dashboard.days = dayRowsOf(rangeFiltered)
   }
+  const heatmap = buildHeatmap(rangeFiltered, filter.range, nowMs)
   const hourlyView = filter.range === 'today' || filter.selectedDate
     ? buildHourlyView(filtered, filter.selectedDate || toLocalDateKey(nowMs), dashboard.days,
       filter.range === 'today' && !filter.selectedDate, nowMs)
@@ -338,7 +438,7 @@ export function buildInsights(batch: UsageBatch, req: InsightsRequest, home: str
   return {
     ok: true, revision: batch.revision, scope,
     scopeBreakdown: computeScopeBreakdown(filterByRequirement(all, filter.requirementId, links), home),
-    hourlyView, dashboard, modelDetail, projectDetail,
+    hourlyView, heatmap, dashboard, modelDetail, projectDetail,
     sessions, requirements, sourceCapabilities: SOURCE_CAPABILITIES, aggregateUnsupported: AGGREGATE_UNSUPPORTED,
     lastSuccessfulRefreshMs: batch.lastRefreshMs, refreshError, scanMs: batch.scanMs,
     totalCachedEvents: batch.events.length, labels: { sources: SOURCE_LABELS }

@@ -53,8 +53,8 @@ const I18N_MESSAGES = {
     loadingLocalUsage: "正在读取本机用量…",
     notLoadedYet: "尚未加载用量数据",
     retry: "重试",
-    scanSharedShort: "共享 · {time}",
-    scanSharedTitle: "Orca 共享 · {stamp} · {count} 条",
+    scanSharedShort: "已同步 · {time}",
+    scanSharedTitle: "本机已同步 · {stamp} · {count} 条",
     loadFailedPrefix: "用量洞察加载失败：",
     partialScanErrorPrefix: "部分扫描异常（保留上次缓存）：",
     errTooLarge: "数据量较大，请缩小筛选范围",
@@ -88,6 +88,46 @@ const I18N_MESSAGES = {
     chartModeAria: "图表形态",
     chartLine: "折线",
     chartBar: "柱状",
+    chartHeatmap: "热力",
+    heatmapMetricAria: "热力图指标",
+    heatmapMetricTokens: "Token",
+    heatmapMetricRequests: "请求",
+    heatmapMetricCost: "费用",
+    heatmapViewAria: "热力图视角",
+    heatmapViewCalendar: "按日日历",
+    heatmapViewSchedule: "星期×24h",
+    heatmapYearAria: "年份切换",
+    heatmapRollingYear: "近一年",
+    heatmapTodayTitle: "今日 24 小时热力图",
+    heatmapWeekTitle: "本周每日 × 24h 热力图",
+    heatmap7dTitle: "近 7 天每日 × 24h 热力图",
+    heatmap30dTitle: "近 30 天用量热力图",
+    heatmapAllTitle: "全历史用量热力图",
+    heatmapScheduleTitle: "{range}作息热力图（星期 × 24h）",
+    heatmapRange30d: "近 30 天",
+    heatmapRangeAll: "全部历史",
+    heatmapLegendLess: "少",
+    heatmapLegendMore: "多",
+    heatmapTodayHint: "绿框为当前时段，悬停查看详情",
+    heatmapDailyHoursHint: "每天一行 × 00–23 点 · 点击日期行下钻单日分时",
+    heatmapCalendarHint: "悬停看明细 · 点击任意日期下钻当天 24 小时分时",
+    heatmapScheduleHint: "按当前筛选范围内的明细事件汇总作息分布",
+    heatmapUnassignedNote: "另有 {tokens} 仅日汇总记录未计入小时分布",
+    heatmapNoPricedData: "当前范围暂无已计价记录，可切回 Token/请求或在 pricing.json 补充单价",
+    heatmapPartialCost: "含 {count} 条未计价",
+    heatmapUnpricedLabel: "未计价",
+    heatmapEmpty: "当前筛选下暂无热力数据。",
+    heatmapFutureTip: "尚未到达该时段",
+    heatmapMetricLabelTokens: "Token",
+    heatmapMetricLabelRequests: "请求",
+    heatmapMetricLabelCost: "费用参考",
+    heatmapSummaryTotal: "合计 {val}",
+    heatmapSummaryPeak: "峰值 {slot} ({val})",
+    heatmapSummaryEmpty: "暂无记录",
+    heatmapSummaryReqs: "{n} 次",
+    weekdaysShort: "周一,周二,周三,周四,周五,周六,周日",
+    weekdaysCompact: "一,二,三,四,五,六,日",
+    monthsShort: "1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月",
     otherModel: "其他",
     tipClickFocused: "当前已聚焦 · 再次点击退出",
     tipClickFocus24h: "点击聚焦当日 24h 分时",
@@ -278,6 +318,46 @@ const I18N_MESSAGES = {
     chartModeAria: "Chart mode",
     chartLine: "Line",
     chartBar: "Bar",
+    chartHeatmap: "Heatmap",
+    heatmapMetricAria: "Heatmap metric",
+    heatmapMetricTokens: "Tokens",
+    heatmapMetricRequests: "Reqs",
+    heatmapMetricCost: "Cost",
+    heatmapViewAria: "Heatmap view",
+    heatmapViewCalendar: "Calendar",
+    heatmapViewSchedule: "Day × 24h",
+    heatmapYearAria: "Select year",
+    heatmapRollingYear: "Last Year",
+    heatmapTodayTitle: "Today 24h Heatmap",
+    heatmapWeekTitle: "This Week · Daily × 24h",
+    heatmap7dTitle: "Last 7D · Daily × 24h",
+    heatmap30dTitle: "Last 30D Usage Heatmap",
+    heatmapAllTitle: "All-Time Usage Heatmap",
+    heatmapScheduleTitle: "{range} Rhythm (Weekday × 24h)",
+    heatmapRange30d: "Last 30D",
+    heatmapRangeAll: "All-Time",
+    heatmapLegendLess: "Less",
+    heatmapLegendMore: "More",
+    heatmapTodayHint: "Green border marks current hour · hover for details",
+    heatmapDailyHoursHint: "One row per day × 00–23h · click a date label to drill down",
+    heatmapCalendarHint: "Hover for details · click any day for 24h breakdown",
+    heatmapScheduleHint: "Aggregated from detail events in current range",
+    heatmapUnassignedNote: "+{tokens} day-aggregate tokens excluded from hourly grid",
+    heatmapNoPricedData: "No priced events in range — switch to Tokens/Reqs or configure pricing.json",
+    heatmapPartialCost: "{count} unpriced",
+    heatmapUnpricedLabel: "Unpriced",
+    heatmapEmpty: "No heatmap data for current filters.",
+    heatmapFutureTip: "Upcoming time slot",
+    heatmapMetricLabelTokens: "Tokens",
+    heatmapMetricLabelRequests: "Requests",
+    heatmapMetricLabelCost: "Est. Cost",
+    heatmapSummaryTotal: "Total {val}",
+    heatmapSummaryPeak: "Peak {slot} ({val})",
+    heatmapSummaryEmpty: "No activity",
+    heatmapSummaryReqs: "{n} reqs",
+    weekdaysShort: "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
+    weekdaysCompact: "M,T,W,T,F,S,S",
+    monthsShort: "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
     otherModel: "Other",
     tipClickFocused: "Focused · click again to exit",
     tipClickFocus24h: "Click to inspect 24h breakdown",
@@ -553,11 +633,12 @@ function setActiveLang(nextLang, redraw = true) {
   const MODEL_PALETTE = ["#0969da", "#8250df", "#1a7f37", "#bf8700"];
   const OTHER_MODEL_COLOR = "#8c959f";
   const CHART_MODE_STORAGE_KEY = "multi_model_usage_chart_mode";
+  const HEATMAP_METRIC_STORAGE_KEY = "multi_model_usage_heatmap_metric";
 
   function readSavedChartMode() {
     try {
       const v = window.localStorage.getItem(CHART_MODE_STORAGE_KEY);
-      return v === "bar" ? "bar" : "line";
+      return v === "bar" || v === "heatmap" ? v : "line";
     } catch (_err) {
       return "line";
     }
@@ -571,7 +652,25 @@ function setActiveLang(nextLang, redraw = true) {
     }
   }
 
+  function readSavedHeatmapMetric() {
+    try {
+      const v = window.localStorage.getItem(HEATMAP_METRIC_STORAGE_KEY);
+      return v === "requests" || v === "cost" ? v : "tokens";
+    } catch (_err) {
+      return "tokens";
+    }
+  }
+
+  function saveHeatmapMetric(metric) {
+    try {
+      window.localStorage.setItem(HEATMAP_METRIC_STORAGE_KEY, metric);
+    } catch (_err) {
+      // ignore storage quota / privacy mode errors
+    }
+  }
+
   let chartTipRegistry = {};
+  let heatmapTipRegistry = {};
 
 
   const state = {
@@ -589,7 +688,10 @@ function setActiveLang(nextLang, redraw = true) {
       detailModel: null,
       detailProject: null,
       subView: "models", // 'models' | 'projects' | 'requests'
-      chartMode: readSavedChartMode(), // 'line' | 'bar'
+      chartMode: readSavedChartMode(), // 'line' | 'bar' | 'heatmap'
+      heatmapMetric: readSavedHeatmapMetric(), // 'tokens' | 'requests' | 'cost'
+      heatmapSubMode: "calendar", // 'calendar' | 'schedule'
+      heatmapYear: "rolling", // 'rolling' | 'YYYY'
       modelSort: { key: "totalTokens", dir: "desc" },
       projectSort: { key: "totalTokens", dir: "desc" },
 
@@ -843,7 +945,596 @@ function setActiveLang(nextLang, redraw = true) {
       '<div class="chart-mode-seg" role="group" aria-label="' + esc(t("chartModeAria")) + '">' +
         '<button type="button" class="chart-mode-btn' + (mode === "line" ? " active" : "") + '" data-chart-mode="line" aria-pressed="' + (mode === "line" ? "true" : "false") + '">' + esc(t("chartLine")) + "</button>" +
         '<button type="button" class="chart-mode-btn' + (mode === "bar" ? " active" : "") + '" data-chart-mode="bar" aria-pressed="' + (mode === "bar" ? "true" : "false") + '">' + esc(t("chartBar")) + "</button>" +
+        '<button type="button" class="chart-mode-btn' + (mode === "heatmap" ? " active" : "") + '" data-chart-mode="heatmap" aria-pressed="' + (mode === "heatmap" ? "true" : "false") + '">' + esc(t("chartHeatmap")) + "</button>" +
       "</div>"
+    );
+  }
+
+  // ==================== Heatmap Helpers & Renderer ====================
+
+  function parseLocalDateKey(key) {
+    const parts = String(key || "").split("-");
+    if (parts.length !== 3) return null;
+    const y = Number(parts[0]);
+    const m = Number(parts[1]);
+    const d = Number(parts[2]);
+    if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return null;
+    return new Date(y, m - 1, d);
+  }
+
+  function formatLocalDateKey(d) {
+    const pad = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+
+  function addLocalDays(d, delta) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta);
+  }
+
+  function mondayOfWeek(d) {
+    const dow = (d.getDay() + 6) % 7;
+    return addLocalDays(d, -dow);
+  }
+
+  function diffLocalDays(startKey, endKey) {
+    const a = parseLocalDateKey(startKey);
+    const b = parseLocalDateKey(endKey);
+    if (!a || !b) return 0;
+    const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+    const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+    return Math.round((utcB - utcA) / 86400000);
+  }
+
+  function heatmapCellMetric(cell, metric) {
+    if (!cell) return 0;
+    if (metric === "requests") return Number(cell.requestCount || 0);
+    if (metric === "cost") return cell.costUsd != null ? Number(cell.costUsd) : 0;
+    return Number(cell.totalTokens || 0);
+  }
+
+  function heatmapLevel(val, maxVal) {
+    if (val <= 0 || maxVal <= 0) return 0;
+    const r = val / maxVal;
+    if (r < 0.18) return 1;
+    if (r < 0.42) return 2;
+    if (r < 0.72) return 3;
+    return 4;
+  }
+
+  function fmtCompactCount(n) {
+    const num = Number(n || 0);
+    if (num <= 0) return "";
+    if (num >= 1_000_000) return (num / 1_000_000).toFixed(1) + "M";
+    if (num >= 1_000) return (num / 1_000).toFixed(1) + "K";
+    return String(num);
+  }
+
+  function fmtCompactCost(usd) {
+    if (usd == null || Number(usd) <= 0) return "";
+    const n = Number(usd);
+    if (n >= 100) return "$" + Math.round(n);
+    if (n >= 1) return "$" + n.toFixed(1);
+    return "$" + n.toFixed(2);
+  }
+
+  function fmtCompactTokens(n) {
+    const num = Number(n || 0);
+    if (num <= 0) return "";
+    if (num >= 1_000_000_000) return (num / 1_000_000_000).toFixed(1) + "B";
+    if (num >= 100_000_000) return Math.round(num / 1_000_000) + "M";
+    if (num >= 1_000_000) return (num / 1_000_000).toFixed(1) + "M";
+    if (num >= 100_000) return Math.round(num / 1_000) + "K";
+    if (num >= 1_000) return (num / 1_000).toFixed(1) + "K";
+    return String(num);
+  }
+
+  function fmtHeatmapTileVal(cell, metric) {
+    if (!cell) return "";
+    if (metric === "requests") return fmtCompactCount(cell.requestCount);
+    if (metric === "cost") return fmtCompactCost(cell.costUsd);
+    return fmtCompactTokens(cell.totalTokens);
+  }
+
+  function registerHeatmapTip(stageId, tipObj) {
+    if (!heatmapTipRegistry[stageId]) heatmapTipRegistry[stageId] = [];
+    const idx = heatmapTipRegistry[stageId].length;
+    heatmapTipRegistry[stageId].push(tipObj);
+    return idx;
+  }
+
+  function buildHeatmapTipData(title, cell, isFuture, hint) {
+    if (isFuture) {
+      return { title: title, isFuture: true, tokens: 0, requests: 0, costText: "—", partialNote: "", hint: "" };
+    }
+    const c = cell || { totalTokens: 0, requestCount: 0, costUsd: null, unpricedEventCount: 0 };
+    const costText = c.costUsd != null ? fmtRefCost(c.costUsd) : (Number(c.totalTokens || 0) > 0 ? t("heatmapUnpricedLabel") : "—");
+    const partialNote = c.costUsd != null && Number(c.unpricedEventCount || 0) > 0
+      ? t("heatmapPartialCost", { count: c.unpricedEventCount })
+      : "";
+    return {
+      title: title,
+      isFuture: false,
+      tokens: Number(c.totalTokens || 0),
+      requests: Number(c.requestCount || 0),
+      costText: costText,
+      partialNote: partialNote,
+      hint: hint || "",
+    };
+  }
+
+  function fmtHeatmapMetricValue(val, metric, hasPriced) {
+    if (metric === "requests") {
+      return t("heatmapSummaryReqs", { n: Number(val || 0).toLocaleString() });
+    }
+    if (metric === "cost") {
+      return hasPriced ? fmtRefCost(val) : t("heatmapUnpricedLabel");
+    }
+    return fmtTokens(val);
+  }
+
+  function renderHeatmapHourlyStrip(stageId, dateKey, hours, metric, currentHour, isToday) {
+    const pad = (n) => String(n).padStart(2, "0");
+    const weekdaysShort = t("weekdaysShort").split(",");
+    const weekdaysCompact = t("weekdaysCompact").split(",");
+    const dObj = parseLocalDateKey(dateKey);
+    const dow = dObj ? (dObj.getDay() + 6) % 7 : 0;
+    const shortDate = String(dateKey || "").slice(5);
+    const dayLbl = shortDate + " " + (weekdaysCompact[dow] || "");
+
+    const cells = Array.from({ length: 24 }, (_, h) => {
+      const raw = (hours && hours[h]) || { totalTokens: 0, requestCount: 0, costUsd: null, unpricedEventCount: 0 };
+      const isFuture = isToday && currentHour != null && h > currentHour;
+      const isCurrent = isToday && currentHour != null && h === currentHour;
+      return { hour: h, cell: raw, isFuture: isFuture, isCurrent: isCurrent };
+    });
+
+    let totalVal = 0;
+    let peakVal = 0;
+    let peakHour = -1;
+    let anyPriced = false;
+    cells.forEach((x) => {
+      if (x.isFuture) return;
+      if (x.cell.costUsd != null) anyPriced = true;
+      const v = heatmapCellMetric(x.cell, metric);
+      totalVal += v;
+      if (v > peakVal) {
+        peakVal = v;
+        peakHour = x.hour;
+      }
+    });
+
+    let gridHtml = '<div class="hm-matrix-corner"></div>';
+    for (let h = 0; h < 24; h++) {
+      const isCurTick = isToday && currentHour != null && h === currentHour;
+      gridHtml += '<div class="hm-matrix-hr mono' + (isCurTick ? " is-current" : "") + '">' + (h % 3 === 0 ? pad(h) : "") + "</div>";
+    }
+    gridHtml += '<span class="hm-matrix-row-lbl mono' + (isToday ? " is-today" : "") + '">' + esc(dayLbl) + "</span>";
+
+    cells.forEach((item) => {
+      const h = item.hour;
+      const lvl = item.isFuture ? 0 : heatmapLevel(heatmapCellMetric(item.cell, metric), peakVal);
+      const label = pad(h) + ":00–" + pad(h + 1) + ":00";
+      const tipTitle = dateKey + " (" + (weekdaysShort[dow] || "") + ") " + label + (item.isCurrent ? t("liveHourSuffix") : "");
+      const tipIdx = registerHeatmapTip(stageId, buildHeatmapTipData(tipTitle, item.cell, item.isFuture, ""));
+      const cls = "hm-cell hm-matrix-cell hm-today-cell hm-lvl-" + lvl + (item.isCurrent ? " is-current" : "") + (item.isFuture ? " is-future" : "");
+      gridHtml += '<span class="' + cls + '" tabindex="0" data-hm-stage="' + esc(stageId) + '" data-hm-tip="' + tipIdx + '" aria-label="' + esc(tipTitle) + '"></span>';
+    });
+
+    return {
+      html:
+        '<div class="hm-stage" data-hm-stage-wrap="' + esc(stageId) + '">' +
+          '<div class="hm-matrix-scroll"><div class="hm-matrix-grid hm-today-grid">' + gridHtml + "</div></div>" +
+          '<div class="chart-tooltip hm-tooltip" data-hm-tooltip="' + esc(stageId) + '" role="tooltip"></div>' +
+        "</div>",
+      anyPriced: anyPriced,
+      totalVal: totalVal,
+      peakVal: peakVal,
+      peakSlot: peakHour >= 0 ? pad(peakHour) + ":00" : "",
+    };
+  }
+
+  function renderHeatmapBox(days, hourlyView, heatmap, topColors) {
+    const u = state.usage;
+    const metric = u.heatmapMetric || "tokens";
+    const subMode = u.heatmapSubMode || "calendar";
+    const weekdaysShort = t("weekdaysShort").split(",");
+    const weekdaysCompact = t("weekdaysCompact").split(",");
+    const monthsShort = t("monthsShort").split(",");
+    const pad = (n) => String(n).padStart(2, "0");
+
+    // 兼容历史测试桩中未带 heatmap 字段的响应：用 days / hourlyView 兜底构造
+    const todayKey = (heatmap && heatmap.todayKey) || (hourlyView && hourlyView.date) || formatLocalDateKey(new Date());
+    const currentHour = heatmap && heatmap.currentHour != null
+      ? Number(heatmap.currentHour)
+      : (hourlyView && hourlyView.currentHour != null ? Number(hourlyView.currentHour) : new Date().getHours());
+    const hmDays = (heatmap && Array.isArray(heatmap.days))
+      ? heatmap.days
+      : (days || []).map((d) => ({ date: d.date, totalTokens: Number(d.totalTokens || 0), requestCount: Number(d.requestCount || 0), costUsd: null, unpricedEventCount: 0 }));
+
+    const dayMap = new Map();
+    hmDays.forEach((d) => dayMap.set(d.date, d));
+
+    const isLongRange = u.range === "30d" || u.range === "all";
+    const isShortMatrix = u.range === "week" || u.range === "7d";
+
+    // 计算「全部」范围的跨度与可用年份（仅跨度 > 371 天才展示年份切换胶囊）
+    const sortedDates = hmDays.map((d) => d.date).sort();
+    const earliestDate = sortedDates.length ? sortedDates[0] : todayKey;
+    const spanDays = Math.max(1, diffLocalDays(earliestDate, todayKey) + 1);
+    const availableYears = [];
+    if (u.range === "all" && spanDays > 371) {
+      const yearSet = new Set();
+      sortedDates.forEach((dk) => yearSet.add(dk.slice(0, 4)));
+      yearSet.add(todayKey.slice(0, 4));
+      [...yearSet].sort((a, b) => (a < b ? 1 : -1)).forEach((y) => availableYears.push(y));
+    }
+    const activeYear = availableYears.includes(u.heatmapYear) ? u.heatmapYear : "rolling";
+
+    // 标题与底部提示文案
+    let boxTitle = t("heatmapAllTitle");
+    let footerHint = t("heatmapCalendarHint");
+    let showUnassigned = false;
+    if (u.range === "today") {
+      boxTitle = t("heatmapTodayTitle");
+      footerHint = t("heatmapTodayHint");
+      showUnassigned = true;
+    } else if (u.range === "week") {
+      boxTitle = t("heatmapWeekTitle");
+      footerHint = t("heatmapDailyHoursHint");
+      showUnassigned = true;
+    } else if (u.range === "7d") {
+      boxTitle = t("heatmap7dTitle");
+      footerHint = t("heatmapDailyHoursHint");
+      showUnassigned = true;
+    } else if (subMode === "schedule") {
+      boxTitle = t("heatmapScheduleTitle", { range: u.range === "30d" ? t("heatmapRange30d") : t("heatmapRangeAll") });
+      footerHint = t("heatmapScheduleHint");
+      showUnassigned = true;
+    } else if (u.range === "30d") {
+      boxTitle = t("heatmap30dTitle");
+    }
+
+    // 二级工具条（左侧：视角或短周期摘要，右侧：Token | 请求 | 费用，年份独立成组以便窄屏不顶飞指标开关）
+    const leftControls = [];
+    let yearControlHtml = "";
+    if (isLongRange) {
+      leftControls.push(
+        '<div class="chart-mode-seg hm-seg" role="group" aria-label="' + esc(t("heatmapViewAria")) + '">' +
+          '<button type="button" class="chart-mode-btn' + (subMode === "calendar" ? " active" : "") + '" data-hm-sub="calendar" aria-pressed="' + (subMode === "calendar" ? "true" : "false") + '">' + esc(t("heatmapViewCalendar")) + "</button>" +
+          '<button type="button" class="chart-mode-btn' + (subMode === "schedule" ? " active" : "") + '" data-hm-sub="schedule" aria-pressed="' + (subMode === "schedule" ? "true" : "false") + '">' + esc(t("heatmapViewSchedule")) + "</button>" +
+        "</div>"
+      );
+    }
+    if (u.range === "all" && subMode === "calendar" && availableYears.length > 0) {
+      yearControlHtml =
+        '<div class="hm-year-wrap">' +
+          '<div class="chart-mode-seg hm-seg hm-year-seg" role="group" aria-label="' + esc(t("heatmapYearAria")) + '">' +
+            '<button type="button" class="chart-mode-btn' + (activeYear === "rolling" ? " active" : "") + '" data-hm-year="rolling" aria-pressed="' + (activeYear === "rolling" ? "true" : "false") + '">' + esc(t("heatmapRollingYear")) + "</button>" +
+            availableYears.map((yr) =>
+              '<button type="button" class="chart-mode-btn mono' + (activeYear === yr ? " active" : "") + '" data-hm-year="' + esc(yr) + '" aria-pressed="' + (activeYear === yr ? "true" : "false") + '">' + esc(yr) + "</button>"
+            ).join("") +
+          "</div>" +
+        "</div>";
+    }
+    const metricToggleHtml =
+      '<div class="chart-mode-seg hm-seg" role="group" aria-label="' + esc(t("heatmapMetricAria")) + '">' +
+        '<button type="button" class="chart-mode-btn' + (metric === "tokens" ? " active" : "") + '" data-hm-metric="tokens" aria-pressed="' + (metric === "tokens" ? "true" : "false") + '">' + esc(t("heatmapMetricTokens")) + "</button>" +
+        '<button type="button" class="chart-mode-btn' + (metric === "requests" ? " active" : "") + '" data-hm-metric="requests" aria-pressed="' + (metric === "requests" ? "true" : "false") + '">' + esc(t("heatmapMetricRequests")) + "</button>" +
+        '<button type="button" class="chart-mode-btn' + (metric === "cost" ? " active" : "") + '" data-hm-metric="cost" aria-pressed="' + (metric === "cost" ? "true" : "false") + '">' + esc(t("heatmapMetricCost")) + "</button>" +
+      "</div>";
+
+    let stageHtml = "";
+    let anyPriced = false;
+    let isTileScale = false;
+    let shortSummaryHtml = "";
+    const stageId = "hm-main";
+
+    const buildShortSummaryHtml = (totalVal, peakVal, peakSlot, priced) => {
+      if (metric === "cost" && !priced) {
+        return '<div class="hm-summary"><span class="hm-summary-item">' + esc(t("heatmapUnpricedLabel")) + "</span></div>";
+      }
+      if (totalVal <= 0) {
+        return '<div class="hm-summary"><span class="hm-summary-item">' + esc(t("heatmapSummaryEmpty")) + "</span></div>";
+      }
+      const totalStr = fmtHeatmapMetricValue(totalVal, metric, priced);
+      const parts = [
+        '<span class="hm-summary-item">' + esc(t("heatmapSummaryTotal", { val: totalStr })) + "</span>",
+      ];
+      if (peakVal > 0 && peakSlot) {
+        const peakStr = fmtHeatmapMetricValue(peakVal, metric, priced);
+        parts.push('<span class="hm-summary-sep" aria-hidden="true">·</span>');
+        parts.push('<span class="hm-summary-item">' + esc(t("heatmapSummaryPeak", { slot: peakSlot, val: peakStr })) + "</span>");
+      }
+      return '<div class="hm-summary mono">' + parts.join("") + "</div>";
+    };
+
+    if (u.range === "today") {
+      const todayRow = heatmap && heatmap.dailyHours && heatmap.dailyHours[0] ? heatmap.dailyHours[0].hours : (hourlyView && hourlyView.hours);
+      const res = renderHeatmapHourlyStrip(stageId, todayKey, todayRow, metric, currentHour, true);
+      stageHtml = res.html;
+      anyPriced = res.anyPriced;
+      shortSummaryHtml = buildShortSummaryHtml(res.totalVal, res.peakVal, res.peakSlot, res.anyPriced);
+    } else if (isShortMatrix) {
+      const rows = (heatmap && Array.isArray(heatmap.dailyHours) && heatmap.dailyHours.length)
+        ? heatmap.dailyHours
+        : [];
+      let totalVal = 0;
+      let maxVal = 0;
+      let peakSlot = "";
+      rows.forEach((row) => {
+        const isFutureDay = row.date > todayKey;
+        const isTodayRow = row.date === todayKey;
+        for (let h = 0; h < 24; h++) {
+          const isFuture = isFutureDay || (isTodayRow && h > currentHour);
+          if (isFuture) continue;
+          const cell = (row.hours && row.hours[h]) || null;
+          if (cell && cell.costUsd != null) anyPriced = true;
+          const v = heatmapCellMetric(cell, metric);
+          totalVal += v;
+          if (v > maxVal) {
+            maxVal = v;
+            peakSlot = row.date.slice(5) + " " + pad(h) + ":00";
+          }
+        }
+      });
+      shortSummaryHtml = buildShortSummaryHtml(totalVal, maxVal, peakSlot, anyPriced);
+
+      let gridHtml = '<div class="hm-matrix-corner"></div>';
+      for (let h = 0; h < 24; h++) {
+        gridHtml += '<div class="hm-matrix-hr mono">' + (h % 3 === 0 ? pad(h) : "") + "</div>";
+      }
+      rows.forEach((row) => {
+        const dObj = parseLocalDateKey(row.date);
+        const dow = dObj ? (dObj.getDay() + 6) % 7 : 0;
+        const shortDate = row.date.slice(5);
+        const isTodayRow = row.date === todayKey;
+        const isSelectedRow = u.selectedDate === row.date;
+        const dayLbl = shortDate + " " + (weekdaysCompact[dow] || "");
+        const isFutureDay = row.date > todayKey;
+        gridHtml += isFutureDay
+          ? '<span class="hm-matrix-row-lbl mono is-future">' + esc(dayLbl) + "</span>"
+          : '<button type="button" class="hm-matrix-row-btn mono' + (isTodayRow ? " is-today" : "") + (isSelectedRow ? " selected" : "") + '" data-usage-date="' + esc(row.date) + '" aria-pressed="' + (isSelectedRow ? "true" : "false") + '">' + esc(dayLbl) + "</button>";
+        for (let h = 0; h < 24; h++) {
+          const cell = (row.hours && row.hours[h]) || null;
+          const isFuture = isFutureDay || (isTodayRow && h > currentHour);
+          const isCur = isTodayRow && h === currentHour;
+          const lvl = isFuture ? 0 : heatmapLevel(heatmapCellMetric(cell, metric), maxVal);
+          const tipTitle = row.date + " (" + (weekdaysShort[dow] || "") + ") " + pad(h) + ":00–" + pad(h + 1) + ":00" + (isCur ? t("liveHourSuffix") : "");
+          const tipIdx = registerHeatmapTip(stageId, buildHeatmapTipData(tipTitle, cell, isFuture, ""));
+          const cls = "hm-cell hm-matrix-cell hm-lvl-" + lvl + (isCur ? " is-current" : "") + (isFuture ? " is-future" : "");
+          gridHtml += '<span class="' + cls + '" tabindex="0" data-hm-stage="' + stageId + '" data-hm-tip="' + tipIdx + '" aria-label="' + esc(tipTitle) + '"></span>';
+        }
+      });
+      stageHtml =
+        '<div class="hm-stage" data-hm-stage-wrap="' + stageId + '">' +
+          '<div class="hm-matrix-scroll"><div class="hm-matrix-grid">' + gridHtml + "</div></div>" +
+          '<div class="chart-tooltip hm-tooltip" data-hm-tooltip="' + stageId + '" role="tooltip"></div>' +
+        "</div>";
+    } else if (subMode === "schedule") {
+      const matrix = (heatmap && Array.isArray(heatmap.weekdayHours) && heatmap.weekdayHours.length === 7)
+        ? heatmap.weekdayHours
+        : Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => ({ totalTokens: 0, requestCount: 0, costUsd: null, unpricedEventCount: 0 })));
+      const maxVal = Math.max(0, ...matrix.flat().map((c) => heatmapCellMetric(c, metric)));
+      anyPriced = matrix.some((row) => row.some((c) => c && c.costUsd != null));
+
+      let gridHtml = '<div class="hm-matrix-corner"></div>';
+      for (let h = 0; h < 24; h++) {
+        gridHtml += '<div class="hm-matrix-hr mono">' + (h % 3 === 0 ? pad(h) : "") + "</div>";
+      }
+      for (let dow = 0; dow < 7; dow++) {
+        gridHtml += '<span class="hm-matrix-row-lbl">' + esc(weekdaysShort[dow] || "") + "</span>";
+        for (let h = 0; h < 24; h++) {
+          const cell = matrix[dow][h];
+          const lvl = heatmapLevel(heatmapCellMetric(cell, metric), maxVal);
+          const tipTitle = (weekdaysShort[dow] || "") + " " + pad(h) + ":00–" + pad(h + 1) + ":00";
+          const tipIdx = registerHeatmapTip(stageId, buildHeatmapTipData(tipTitle, cell, false, ""));
+          gridHtml += '<span class="hm-cell hm-matrix-cell hm-lvl-' + lvl + '" tabindex="0" data-hm-stage="' + stageId + '" data-hm-tip="' + tipIdx + '" aria-label="' + esc(tipTitle) + '"></span>';
+        }
+      }
+      stageHtml =
+        '<div class="hm-stage" data-hm-stage-wrap="' + stageId + '">' +
+          '<div class="hm-matrix-scroll"><div class="hm-matrix-grid hm-matrix-grid-weekday">' + gridHtml + "</div></div>" +
+          '<div class="chart-tooltip hm-tooltip" data-hm-tooltip="' + stageId + '" role="tooltip"></div>' +
+        "</div>";
+    } else {
+      // 长周期按日日历：
+      // - 30d 或 all(spanDays <= 42) -> 7 列全宽月历（100% 撑满，无缩角留白）
+      // - all(43..180 天) -> 26 周（近半年）全宽 GitHub 周列墙
+      // - all(181..371 天 / >1 年选定年份) -> 53 周全宽 GitHub 周列墙
+      const todayDate = parseLocalDateKey(todayKey) || new Date();
+      const useMonthTiles = u.range === "30d" || (u.range === "all" && spanDays <= 42);
+
+      if (useMonthTiles) {
+        isTileScale = true;
+        const rangeStartDate = u.range === "30d"
+          ? addLocalDays(todayDate, -29)
+          : (diffLocalDays(earliestDate, formatLocalDateKey(addLocalDays(todayDate, -27))) < 0
+            ? (parseLocalDateKey(earliestDate) || addLocalDays(todayDate, -27))
+            : addLocalDays(todayDate, -27));
+        const rangeStartKey = formatLocalDateKey(rangeStartDate);
+        const gridStart = mondayOfWeek(rangeStartDate);
+        const gridEnd = addLocalDays(mondayOfWeek(todayDate), 6);
+        const totalSlots = diffLocalDays(formatLocalDateKey(gridStart), formatLocalDateKey(gridEnd)) + 1;
+
+        const slots = [];
+        for (let i = 0; i < totalSlots; i++) {
+          const d = addLocalDays(gridStart, i);
+          const dk = formatLocalDateKey(d);
+          const inRange = dk >= rangeStartKey && dk <= todayKey;
+          const cell = inRange ? (dayMap.get(dk) || null) : null;
+          slots.push({ date: d, key: dk, dow: i % 7, inRange: inRange, isToday: dk === todayKey, cell: cell });
+        }
+        const maxVal = Math.max(0, ...slots.filter((s) => s.inRange).map((s) => heatmapCellMetric(s.cell, metric)));
+        anyPriced = slots.some((s) => s.inRange && s.cell && s.cell.costUsd != null);
+
+        const headHtml = '<div class="hm-month-head">' +
+          weekdaysShort.map((w, idx) => '<span><span class="hm-wd-full">' + esc(w) + '</span><span class="hm-wd-short">' + esc(weekdaysCompact[idx] || w) + "</span></span>").join("") +
+          "</div>";
+
+        const tilesHtml = slots.map((s, idx) => {
+          const dayNum = (s.date.getDate() === 1 || idx === 0) ? (s.date.getMonth() + 1) + "/" + s.date.getDate() : String(s.date.getDate());
+          if (!s.inRange) {
+            return '<div class="hm-day-tile hm-lvl-0 is-out"><div class="hm-tile-top"><span class="hm-tile-date mono">' + esc(dayNum) + "</span></div></div>";
+          }
+          const lvl = heatmapLevel(heatmapCellMetric(s.cell, metric), maxVal);
+          const isSel = u.selectedDate === s.key;
+          const valStr = fmtHeatmapTileVal(s.cell, metric);
+          const tipTitle = s.key + " (" + (weekdaysShort[s.dow] || "") + ")";
+          const hint = isSel ? t("tipClickFocused") : t("tipClickFocus24h");
+          const tipIdx = registerHeatmapTip(stageId, buildHeatmapTipData(tipTitle, s.cell, false, hint));
+          const cls = "hm-cell hm-day-tile hm-lvl-" + lvl + (s.isToday ? " is-today" : "") + (isSel ? " selected" : "");
+          return (
+            '<button type="button" class="' + cls + '" data-usage-date="' + esc(s.key) + '" aria-pressed="' + (isSel ? "true" : "false") + '" data-hm-stage="' + stageId + '" data-hm-tip="' + tipIdx + '" aria-label="' + esc(tipTitle) + '">' +
+              '<div class="hm-tile-top"><span class="hm-tile-date mono">' + esc(dayNum) + "</span>" + (s.isToday ? '<i class="hm-today-dot" aria-hidden="true"></i>' : "") + "</div>" +
+              '<div class="hm-tile-val mono">' + esc(valStr) + "</div>" +
+            "</button>"
+          );
+        }).join("");
+
+        stageHtml =
+          '<div class="hm-stage" data-hm-stage-wrap="' + stageId + '">' +
+            headHtml +
+            '<div class="hm-month-grid">' + tilesHtml + "</div>" +
+            '<div class="chart-tooltip hm-tooltip" data-hm-tooltip="' + stageId + '" role="tooltip"></div>' +
+          "</div>";
+      } else {
+        // GitHub 周列贡献墙（26 周半年墙 或 53 周年度墙）
+        let gridStart;
+        let gridEnd;
+        let boundStartKey;
+        let boundEndKey;
+        if (activeYear !== "rolling") {
+          const yr = Number(activeYear);
+          const jan1 = new Date(yr, 0, 1);
+          const dec31 = new Date(yr, 11, 31);
+          gridStart = mondayOfWeek(jan1);
+          gridEnd = addLocalDays(mondayOfWeek(dec31), 6);
+          boundStartKey = activeYear + "-01-01";
+          boundEndKey = activeYear + "-12-31" < todayKey ? activeYear + "-12-31" : todayKey;
+        } else {
+          const targetWeeks = spanDays <= 180 ? 26 : 53;
+          const endSunday = addLocalDays(mondayOfWeek(todayDate), 6);
+          gridStart = addLocalDays(mondayOfWeek(todayDate), -(targetWeeks - 1) * 7);
+          gridEnd = endSunday;
+          boundStartKey = formatLocalDateKey(gridStart);
+          boundEndKey = todayKey;
+        }
+
+        const totalDays = diffLocalDays(formatLocalDateKey(gridStart), formatLocalDateKey(gridEnd)) + 1;
+        const weeksCount = Math.ceil(totalDays / 7);
+        const slots = [];
+        for (let i = 0; i < weeksCount * 7; i++) {
+          const d = addLocalDays(gridStart, i);
+          const dk = formatLocalDateKey(d);
+          const inBounds = dk >= boundStartKey && dk <= boundEndKey;
+          const cell = inBounds ? (dayMap.get(dk) || null) : null;
+          slots.push({ date: d, key: dk, dow: i % 7, inBounds: inBounds, isToday: dk === todayKey, cell: cell });
+        }
+
+        const maxVal = Math.max(0, ...slots.filter((s) => s.inBounds).map((s) => heatmapCellMetric(s.cell, metric)));
+        anyPriced = slots.some((s) => s.inBounds && s.cell && s.cell.costUsd != null);
+
+        let prevMonth = -1;
+        let lastLabeledWeek = -4;
+        let monthsHtml = "";
+        for (let w = 0; w < weeksCount; w++) {
+          const firstSlot = slots[w * 7];
+          const m = firstSlot.date.getMonth();
+          const skipLeadingTail = w === 0 && firstSlot.date.getDate() > 20;
+          const showLbl = !skipLeadingTail && m !== prevMonth && (w - lastLabeledWeek >= 3);
+          if (showLbl) lastLabeledWeek = w;
+          prevMonth = m;
+          monthsHtml += '<span class="hm-cal-month">' + (showLbl ? esc(monthsShort[m] || "") : "") + "</span>";
+        }
+
+        const cellsHtml = slots.map((s) => {
+          if (!s.inBounds) {
+            return '<span class="hm-cal-cell hm-lvl-0 is-out" aria-hidden="true"></span>';
+          }
+          const lvl = heatmapLevel(heatmapCellMetric(s.cell, metric), maxVal);
+          const isSel = u.selectedDate === s.key;
+          const tipTitle = s.key + " (" + (weekdaysShort[s.dow] || "") + ")";
+          const hint = isSel ? t("tipClickFocused") : t("tipClickFocus24h");
+          const tipIdx = registerHeatmapTip(stageId, buildHeatmapTipData(tipTitle, s.cell, false, hint));
+          const cls = "hm-cell hm-cal-cell hm-lvl-" + lvl + (s.isToday ? " is-today" : "") + (isSel ? " selected" : "");
+          return '<button type="button" class="' + cls + '" data-usage-date="' + esc(s.key) + '" aria-pressed="' + (isSel ? "true" : "false") + '" data-hm-stage="' + stageId + '" data-hm-tip="' + tipIdx + '" aria-label="' + esc(tipTitle) + '"></button>';
+        }).join("");
+
+        const denseCls = weeksCount > 30 ? " is-dense" : "";
+        stageHtml =
+          '<div class="hm-stage" data-hm-stage-wrap="' + stageId + '">' +
+            '<div class="hm-cal-scroll" data-hm-scroll-end="1">' +
+              '<div class="hm-cal-layout' + denseCls + '" style="--hm-weeks:' + weeksCount + '">' +
+                '<div class="hm-cal-months mono">' + monthsHtml + "</div>" +
+                '<div class="hm-cal-weekdays">' +
+                  "<span>" + esc(weekdaysCompact[0] || "") + "</span><span></span>" +
+                  "<span>" + esc(weekdaysCompact[2] || "") + "</span><span></span>" +
+                  "<span>" + esc(weekdaysCompact[4] || "") + "</span><span></span>" +
+                  "<span>" + esc(weekdaysCompact[6] || "") + "</span>" +
+                "</div>" +
+                '<div class="hm-cal-grid">' + cellsHtml + "</div>" +
+              "</div>" +
+            "</div>" +
+            '<div class="chart-tooltip hm-tooltip" data-hm-tooltip="' + stageId + '" role="tooltip"></div>' +
+          "</div>";
+      }
+    }
+
+    const isSummaryBar = !leftControls.length && !!shortSummaryHtml;
+    if (isSummaryBar) {
+      leftControls.push(shortSummaryHtml);
+    }
+
+    const controlsBarHtml =
+      '<div class="hm-controls-bar' + (isSummaryBar ? " is-summary-bar" : "") + '">' +
+        '<div class="hm-controls-left">' + leftControls.join("") + "</div>" +
+        yearControlHtml +
+        '<div class="hm-controls-right">' + metricToggleHtml + "</div>" +
+      "</div>";
+
+    const noPricedHtml = metric === "cost" && !anyPriced
+      ? '<div class="hm-notice">' + esc(t("heatmapNoPricedData")) + "</div>"
+      : "";
+
+    const unassignedTokens = heatmap ? Number(heatmap.unassignedHourlyTokens || 0) : 0;
+    const unassignedNoteHtml = showUnassigned && unassignedTokens > 0
+      ? '<span class="hm-unassigned">' + esc(t("heatmapUnassignedNote", { tokens: fmtTokens(unassignedTokens) })) + "</span>"
+      : "";
+
+    const legendHtml =
+      '<span class="hm-legend' + (isTileScale ? " is-tile-scale" : "") + '">' +
+        esc(t("heatmapLegendLess")) +
+        '<i class="hm-legend-sq hm-lvl-0"></i>' +
+        '<i class="hm-legend-sq hm-lvl-1"></i>' +
+        '<i class="hm-legend-sq hm-lvl-2"></i>' +
+        '<i class="hm-legend-sq hm-lvl-3"></i>' +
+        '<i class="hm-legend-sq hm-lvl-4"></i>' +
+        esc(t("heatmapLegendMore")) +
+      "</span>";
+
+    const hasSel = !!u.selectedDate;
+    const legendEntries = Object.entries(topColors || {});
+    const hourlyHtml = hasSel && hourlyView
+      ? renderHourlyPanel(hourlyView, topColors, legendEntries, false)
+      : "";
+
+    return (
+      '<section class="gh-box trend-box trend-box-heatmap">' +
+        '<div class="gh-box-header">' +
+          '<div class="box-head-left"><span class="box-title">' + esc(boxTitle) + "</span></div>" +
+          '<div class="trend-head-right">' + buildChartModeToggle() + "</div>" +
+        "</div>" +
+        '<div class="hm-body">' +
+          controlsBarHtml +
+          noPricedHtml +
+          stageHtml +
+          '<div class="hm-footer">' +
+            '<div class="hm-footer-left"><span>' + esc(footerHint) + "</span>" + unassignedNoteHtml + "</div>" +
+            legendHtml +
+          "</div>" +
+        "</div>" +
+        hourlyHtml +
+      "</section>"
     );
   }
 
@@ -1132,7 +1823,16 @@ function setActiveLang(nextLang, redraw = true) {
     }
 
     let bodyHtml = "";
-    if (state.usage.chartMode === "line") {
+    if (state.usage.chartMode === "heatmap") {
+      bodyHtml = renderHeatmapHourlyStrip(
+        standalone ? "hm-hourly-standalone" : "hm-hourly-inline",
+        hourlyView.date,
+        hours,
+        state.usage.heatmapMetric || "tokens",
+        hourlyView.isToday ? currentIdx : null,
+        !!hourlyView.isToday
+      ).html;
+    } else if (state.usage.chartMode === "line") {
       const hourItems = hours.map((h) => {
         const endHour = h.endHour != null ? Number(h.endHour) : (Number(h.hour || 0) + 1);
         const tickLabel = h.tickLabel || String(endHour).padStart(2, "0");
@@ -1219,7 +1919,10 @@ function setActiveLang(nextLang, redraw = true) {
     );
   }
 
-  function renderStackedTrendBox(days, hourlyView, topColors) {
+  function renderStackedTrendBox(days, hourlyView, topColors, heatmap) {
+    if (state.usage.chartMode === "heatmap") {
+      return renderHeatmapBox(days, hourlyView, heatmap, topColors);
+    }
     const legendEntries = Object.entries(topColors);
     const isLine = state.usage.chartMode === "line";
     const swatchCls = isLine ? "legend-swatch legend-swatch-line" : "legend-swatch";
@@ -1657,6 +2360,7 @@ function setActiveLang(nextLang, redraw = true) {
   function drawWebView() {
     renderUsageToolbar();
     chartTipRegistry = {};
+    heatmapTipRegistry = {};
     const body = document.getElementById("usage-body");
     const u = state.usage;
 
@@ -1687,8 +2391,14 @@ function setActiveLang(nextLang, redraw = true) {
     } else {
       body.innerHTML =
         pulseHtml +
-        renderStackedTrendBox(dash.days, u.data.hourlyView, topColors) +
+        renderStackedTrendBox(dash.days, u.data.hourlyView, topColors, u.data.heatmap) +
         renderMainMultiViewBox(dash, topColors);
+      // 窄侧栏横向周列贡献墙默认滚到最右侧（最近一周）
+      if (typeof body.querySelectorAll === "function") {
+        body.querySelectorAll('[data-hm-scroll-end="1"]').forEach((el) => {
+          if (el.scrollWidth > el.clientWidth) el.scrollLeft = el.scrollWidth;
+        });
+      }
     }
   }
 
@@ -1703,6 +2413,7 @@ function setActiveLang(nextLang, redraw = true) {
         if (state.usage.range === r) return;
         state.usage.range = r;
         state.usage.selectedDate = null;
+        state.usage.heatmapYear = "rolling";
 
         loadUsage(false);
       });
@@ -1737,6 +2448,7 @@ function setActiveLang(nextLang, redraw = true) {
       state.usage.sources = [];
       state.usage.modelQuery = "";
       state.usage.selectedDate = null;
+      state.usage.heatmapYear = "rolling";
       state.usage.detailModel = null;
       state.usage.detailProject = null;
 
@@ -1776,10 +2488,38 @@ function setActiveLang(nextLang, redraw = true) {
 
       if (btn.getAttribute("data-page-action")) { navigatePage(btn); return; }
       const chartMode = btn.getAttribute("data-chart-mode");
-      if (chartMode === "line" || chartMode === "bar") {
+      if (chartMode === "line" || chartMode === "bar" || chartMode === "heatmap") {
         if (state.usage.chartMode !== chartMode) {
           state.usage.chartMode = chartMode;
           saveChartMode(chartMode);
+          renderUsageBody();
+        }
+        return;
+      }
+
+      const hmMetric = btn.getAttribute("data-hm-metric");
+      if (hmMetric === "tokens" || hmMetric === "requests" || hmMetric === "cost") {
+        if (state.usage.heatmapMetric !== hmMetric) {
+          state.usage.heatmapMetric = hmMetric;
+          saveHeatmapMetric(hmMetric);
+          renderUsageBody();
+        }
+        return;
+      }
+
+      const hmSub = btn.getAttribute("data-hm-sub");
+      if (hmSub === "calendar" || hmSub === "schedule") {
+        if (state.usage.heatmapSubMode !== hmSub) {
+          state.usage.heatmapSubMode = hmSub;
+          renderUsageBody();
+        }
+        return;
+      }
+
+      const hmYear = btn.getAttribute("data-hm-year");
+      if (hmYear) {
+        if (state.usage.heatmapYear !== hmYear) {
+          state.usage.heatmapYear = hmYear;
           renderUsageBody();
         }
         return;
@@ -1958,11 +2698,64 @@ function setActiveLang(nextLang, redraw = true) {
       });
     }
 
+    function showHeatmapTooltip(cellEl) {
+      const stageId = cellEl.getAttribute("data-hm-stage");
+      const idx = Number(cellEl.getAttribute("data-hm-tip"));
+      const stage = cellEl.closest(".hm-stage");
+      if (!stage || !stageId || Number.isNaN(idx)) return;
+      const tipEl = stage.querySelector('[data-hm-tooltip="' + stageId + '"]');
+      const list = heatmapTipRegistry[stageId];
+      const item = list && list[idx];
+      if (!tipEl || !item) return;
+
+      const bodyHtml = item.isFuture
+        ? '<div class="muted">' + esc(t("heatmapFutureTip")) + "</div>"
+        : '<div class="chart-tip-rows">' +
+            '<div class="chart-tip-row"><span class="chart-tip-name">' + esc(t("heatmapMetricLabelTokens")) + '</span><span class="chart-tip-val mono">' + esc(fmtTokens(item.tokens)) + "</span></div>" +
+            '<div class="chart-tip-row"><span class="chart-tip-name">' + esc(t("heatmapMetricLabelRequests")) + '</span><span class="chart-tip-val mono">' + esc(Number(item.requests || 0).toLocaleString()) + "</span></div>" +
+            '<div class="chart-tip-row"><span class="chart-tip-name">' + esc(t("heatmapMetricLabelCost")) + '</span><span class="chart-tip-val mono">' + esc(item.costText) + (item.partialNote ? ' <span class="muted">(' + esc(item.partialNote) + ")</span>" : "") + "</span></div>" +
+          "</div>";
+
+      tipEl.innerHTML =
+        '<div class="chart-tip-head"><span class="chart-tip-title mono">' + esc(item.title) + "</span></div>" +
+        bodyHtml +
+        (item.hint ? '<div class="chart-tip-hint">' + esc(item.hint) + "</div>" : "");
+
+      const stageRect = stage.getBoundingClientRect();
+      const cellRect = cellEl.getBoundingClientRect();
+      const relX = cellRect.left - stageRect.left + cellRect.width / 2;
+      const relY = cellRect.top - stageRect.top;
+      if (relX > stageRect.width * 0.55) {
+        tipEl.style.left = "auto";
+        tipEl.style.right = Math.max(4, Math.round(stageRect.width - relX + 8)) + "px";
+      } else {
+        tipEl.style.right = "auto";
+        tipEl.style.left = Math.max(4, Math.round(relX + 8)) + "px";
+      }
+      tipEl.style.top = Math.max(0, Math.round(relY - 6)) + "px";
+      if (stageRect.width < 420) {
+        tipEl.style.left = "0";
+        tipEl.style.right = "auto";
+      }
+      tipEl.classList.add("visible");
+    }
+
+    function hideHeatmapTooltip(stage) {
+      if (!stage) return;
+      const tipEl = stage.querySelector(".hm-tooltip");
+      if (tipEl) tipEl.classList.remove("visible");
+    }
+
     const usageBodyEl = document.getElementById("usage-body");
     usageBodyEl.addEventListener("mouseover", (ev) => {
       const hitCol = ev.target.closest(".line-hit-col");
       if (hitCol) {
         showLineTooltip(hitCol);
+        return;
+      }
+      const hmCell = ev.target.closest("[data-hm-tip]");
+      if (hmCell) {
+        showHeatmapTooltip(hmCell);
         return;
       }
       const legBtn = ev.target.closest(".legend-btn[data-usage-open-model]");
@@ -1977,6 +2770,10 @@ function setActiveLang(nextLang, redraw = true) {
       if (fromStage && (!ev.relatedTarget || !fromStage.contains(ev.relatedTarget))) {
         hideLineTooltip(fromStage);
       }
+      const fromHmStage = ev.target.closest(".hm-stage");
+      if (fromHmStage && (!ev.relatedTarget || !fromHmStage.contains(ev.relatedTarget))) {
+        hideHeatmapTooltip(fromHmStage);
+      }
       const fromLeg = ev.target.closest(".legend-btn[data-usage-open-model]");
       if (fromLeg && (!ev.relatedTarget || !fromLeg.contains(ev.relatedTarget))) {
         const nextLeg = ev.relatedTarget && ev.relatedTarget.closest && ev.relatedTarget.closest(".legend-btn[data-usage-open-model]");
@@ -1988,13 +2785,19 @@ function setActiveLang(nextLang, redraw = true) {
 
     usageBodyEl.addEventListener("focusin", (ev) => {
       const hitCol = ev.target.closest(".line-hit-col");
-      if (hitCol) showLineTooltip(hitCol);
+      if (hitCol) { showLineTooltip(hitCol); return; }
+      const hmCell = ev.target.closest("[data-hm-tip]");
+      if (hmCell) showHeatmapTooltip(hmCell);
     });
 
     usageBodyEl.addEventListener("focusout", (ev) => {
       const fromStage = ev.target.closest(".line-stage");
       if (fromStage && (!ev.relatedTarget || !fromStage.contains(ev.relatedTarget))) {
         hideLineTooltip(fromStage);
+      }
+      const fromHmStage = ev.target.closest(".hm-stage");
+      if (fromHmStage && (!ev.relatedTarget || !fromHmStage.contains(ev.relatedTarget))) {
+        hideHeatmapTooltip(fromHmStage);
       }
     });
 

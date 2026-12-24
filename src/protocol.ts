@@ -260,6 +260,33 @@ export interface DashboardDayRow {
   models: Array<{ model: string; totalTokens: number }>
 }
 
+/** 热力图单格聚合值：保留已计价金额与未计价事件数，前端据此透明提示部分计价，绝不伪造费用。 */
+export interface HeatmapCell {
+  totalTokens: number
+  requestCount: number
+  costUsd: number | null
+  unpricedEventCount: number
+}
+
+export interface HeatmapDayCell extends HeatmapCell {
+  date: string
+}
+
+export interface HeatmapDailyHoursRow {
+  date: string
+  hours: HeatmapCell[]
+}
+
+/** 范围级热力图聚合：由当前筛选范围事件生成，点击单日下钻时不清空。 */
+export interface HeatmapData {
+  todayKey: string
+  currentHour: number
+  days: HeatmapDayCell[]
+  dailyHours: HeatmapDailyHoursRow[] | null
+  weekdayHours: HeatmapCell[][]
+  unassignedHourlyTokens: number
+}
+
 /** 会话行在当前需求筛选下的独占/共享拆分（M2.4 下钻）：部分和，两者相加 = 会话总量。 */
 export interface SessionRequirementSplit {
   totalTokens: number

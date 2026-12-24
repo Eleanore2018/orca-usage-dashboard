@@ -398,3 +398,63 @@ test('hourly bars use filtered local-hour detail before paging and exclude untim
   assert.equal(buildDashboard(rows, { ...scope, range: 'all' }, nowMs, { hourly: true }).hourlyTokens, undefined)
   assert.equal(buildDashboard(rows, { ...scope, range: 'all', selectedDate: '2026-12-10' }, nowMs, { hourly: true }).hourlyTokens?.[15], 220)
 })
+
+test('buildInsights heatmap aggregates daily, dailyHours, weekdayHours, excludes aggregate-only from hourly, and preserves range on selectedDate', () => {
+  // 2026-12-10 is Thursday (dow=3)
+  const pricedDetail = makeEvent({
+    id: 'hm1', dedupeKey: 'hm1', timestampMs: new Date('2026-12-10T15:20:00').getTime(),
+    inputTokens: 100, outputTokens: 20, requestCount: 2, costUsd: 0.45, costKind: 'reported'
+  })
+  const unpricedDetail = makeEvent({
+    id: 'hm2', dedupeKey: 'hm2', timestampMs: new Date('2026-12-10T15:40:00').getTime(),
+    inputTokens: 50, outputTokens: 10, requestCount: 1, model: 'custom-unpriced', costUsd: null, costKind: 'unpriced'
+  })
+  const prevDayDetail = makeEvent({
+    id: 'hm3', dedupeKey: 'hm3', timestampMs: new Date('2026-12-09T10:15:00').getTime(),
+    inputTokens: 80, outputTokens: 20, requestCount: 1, costUsd: 0.2, costKind: 'reported'
+  })
+  const aggOnly = makeEvent({
+    id: 'hm4', dedupeKey: 'hm4', timestampMs: new Date('2026-12-10T00:00:00').getTime(),
+    inputTokens: 300, outputTokens: 0, requestCount: 3, dataKind: 'aggregate', costUsd: null, costKind: 'unpriced'
+  })
+  const batch = {
+    revision: 'r1', statuses: [], lastRefreshMs: nowMs, scanMs: 5,
+    events: [pricedDetail, unpricedDetail, prevDayDetail, aggOnly]
+  }
+
+  // today: 1 row in dailyHours, hourly excludes aggregate-only and reports unassignedHourlyTokens
+  const todayRes = buildInsights(batch, { filter: { range: 'today' } }, '/home', nowMs, null)
+  assert.equal(todayRes.heatmap.todayKey, '2026-12-10')
+  assert.equal(todayRes.heatmap.currentHour, 15)
+  assert.equal(todayRes.heatmap.dailyHours?.length, 1)
+  assert.equal(todayRes.heatmap.dailyHours?.[0].date, '2026-12-10')
+  assert.equal(todayRes.heatmap.dailyHours?.[0].hours[15].totalTokens, 180)
+  assert.equal(todayRes.heatmap.dailyHours?.[0].hours[15].requestCount, 3)
+  assert.equal(todayRes.heatmap.dailyHours?.[0].hours[15].costUsd, 0.45)
+  assert.equal(todayRes.heatmap.dailyHours?.[0].hours[15].unpricedEventCount, 1)
+  assert.equal(todayRes.heatmap.unassignedHourlyTokens, 300)
+  // Day cell includes aggregate-only tokens too
+  assert.equal(todayRes.heatmap.days.length, 1)
+  assert.equal(todayRes.heatmap.days[0].totalTokens, 480)
+  assert.equal(todayRes.heatmap.days[0].costUsd, 0.45)
+  assert.equal(todayRes.heatmap.days[0].unpricedEventCount, 2)
+
+  // week: 7 rows Mon (12-07) .. Sun (12-13)
+  const weekRes = buildInsights(batch, { filter: { range: 'week' } }, '/home', nowMs, null)
+  assert.equal(weekRes.heatmap.dailyHours?.length, 7)
+  assert.equal(weekRes.heatmap.dailyHours?.[0].date, '2026-12-07')
+  assert.equal(weekRes.heatmap.dailyHours?.[6].date, '2026-12-13')
+
+  // 7d + selectedDate preserves full 7d heatmap while narrowing hourlyView
+  const focused = buildInsights(batch, { filter: { range: '7d', selectedDate: '2026-12-09' } }, '/home', nowMs, null)
+  assert.equal(focused.heatmap.days.length, 2)
+  assert.equal(focused.heatmap.dailyHours?.length, 7)
+  assert.equal(focused.hourlyView?.date, '2026-12-09')
+  assert.equal(focused.hourlyView?.hours[10].costUsd, 0.2)
+
+  // 30d: dailyHours is null, weekdayHours populated (Wed=2 hour 10, Thu=3 hour 15)
+  const monthRes = buildInsights(batch, { filter: { range: '30d' } }, '/home', nowMs, null)
+  assert.equal(monthRes.heatmap.dailyHours, null)
+  assert.equal(monthRes.heatmap.weekdayHours[2][10].totalTokens, 100)
+  assert.equal(monthRes.heatmap.weekdayHours[3][15].totalTokens, 180)
+})
