@@ -17,7 +17,7 @@
 
 <br />
 
-<img src="./assets/cover.png" alt="多模型用量看板封面" width="100%" />
+<img src="./assets/cover.zh-CN.png" alt="多模型用量看板封面" width="100%" />
 
 </div>
 
@@ -70,7 +70,7 @@ orca plugin uninstall eleanore2018.multi-model-usage
 
 > **首次权限确认说明：** 由于本插件运行本地只读 `trusted-worker`（申请 `storage:own`、`settings:own`、`workspace:read` 权限），首次安装时 Orca 会展示完整权限摘要并给出带 `--approve <fingerprint>` 的确认命令。
 
-![命令行一键安装演示](./assets/install.gif)
+![命令行一键安装演示](./assets/install.zh-CN.gif)
 
 </details>
 
@@ -83,7 +83,7 @@ orca plugin uninstall eleanore2018.multi-model-usage
 - **Orca 客户端直接安装：** 打开 Orca 的 **Settings → Plugins**，粘贴 `Eleanore2018/orca-usage-dashboard`（或完整仓库地址 `https://github.com/Eleanore2018/orca-usage-dashboard`），核对本地只读权限后点击 **Approve & Install** 即可。
 - **社区插件商城搜装：** 待收录进 **Orca Community Plugins** 后，可在插件商城直接搜索 `多模型用量看板` / `multi-model-usage` 安装；也可访问收录页：[onorca.dev/plugins/Eleanore2018/orca-usage-dashboard](https://www.onorca.dev/plugins/Eleanore2018/orca-usage-dashboard)。
 
-![Orca 客户端界面与社区插件商城安装演示](./assets/install-gui.gif)
+![Orca 客户端界面与社区插件商城安装演示](./assets/install-gui.zh-CN.gif)
 
 </details>
 
@@ -108,7 +108,7 @@ orca plugin dev load .
 orca plugin dev unload .
 ```
 
-![本地 git clone 开发加载演示](./assets/install-dev.gif)
+![本地 git clone 开发加载演示](./assets/install-dev.zh-CN.gif)
 
 </details>
 
@@ -127,7 +127,7 @@ orca plugin dev unload .
   orca plugin open local.multi-model-usage --panel multi-model-usage
   ```
 
-![操作引导演示](./assets/demo.gif)
+![操作引导演示](./assets/demo.zh-CN.gif)
 
 *操作演示（20 FPS）：点击底部状态栏滑出面板 → 浏览首次引导与「今天」视图 → 切换「近 7 天」查看多模型趋势与缓存命中率 → 切换「按工作区」下钻项目与分支 → 点击模型行查看单模型详情 → 翻阅「请求明细」分页记录。*
 
