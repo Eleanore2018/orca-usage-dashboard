@@ -8,9 +8,78 @@ All source files and databases are opened **read-only**. No prompts, conversatio
 
 ![Multi-Model Usage Dashboard Cover](./assets/cover.png)
 
-## Walkthrough
+## Installation
+
+Requires **Orca** (`>=1.4.248`) and **Node.js** (`>=22.18.0`). Zero configuration is required out of the box.
+
+| Method | Best For | Entry / Command |
+| --- | --- | --- |
+| **1. CLI One-Line Install** *(Recommended)* | Fast install & versioned updates from terminal | `orca plugin install Eleanore2018/orca-usage-dashboard` |
+| **2. Orca Desktop UI / Community Plugins** | Visual setup without using a terminal | **Settings → Plugins** or [onorca.dev listing](https://www.onorca.dev/plugins/Eleanore2018/orca-usage-dashboard) |
+| **3. Local `git clone` (Development)** | Modifying source code & live reloading | `git clone` + `orca plugin dev load .` |
+
+### 1. CLI One-Line Install (Recommended)
+
+Install the latest release tag directly from GitHub via the Orca CLI:
+
+```bash
+# Install from GitHub (defaults to the newest vX.Y.Z tag)
+# On first install, re-run with the printed --approve <fingerprint> to grant read-only worker permissions
+orca plugin install Eleanore2018/orca-usage-dashboard
+
+# Update later to the latest release
+orca plugin update eleanore2018.multi-model-usage
+
+# Uninstall if needed
+orca plugin uninstall eleanore2018.multi-model-usage
+```
+
+> **First-run approval:** Because this plugin runs a local read-only `trusted-worker` (`storage:own`, `settings:own`, `workspace:read`), Orca prints the exact permissions and `--approve <fingerprint>` command before enabling it.
+
+![CLI Installation Walkthrough](./assets/install.gif)
+
+### 2. Orca Desktop UI / Community Plugins Marketplace
+
+- **Install directly in Orca UI:** Open **Settings → Plugins** in the Orca desktop app, paste `Eleanore2018/orca-usage-dashboard` (or `https://github.com/Eleanore2018/orca-usage-dashboard`), review the requested permissions, and approve.
+- **Orca Community Plugins Marketplace:** Once indexed in **Orca Community Plugins**, you can search and install `Multi-Model Usage Dashboard` directly inside Orca, or open the plugin listing page on [onorca.dev](https://www.onorca.dev/plugins/Eleanore2018/orca-usage-dashboard).
+
+### 3. Local `git clone` (Development)
+
+Clone the repository to inspect, customize, or contribute with automatic reload on edit:
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/Eleanore2018/orca-usage-dashboard.git
+cd orca-usage-dashboard
+
+# 2. Validate plugin manifest
+orca plugin validate .
+
+# 3. Load as a development plugin (re-run with --approve <fingerprint> on first load if prompted)
+orca plugin dev load .
+
+# Optional: remove the development override when finished
+orca plugin dev unload .
+```
+
+## Usage & Interactive Walkthrough
+
+Once installed, open the sidebar dashboard in any of three ways:
+
+- **Status bar:** Click the bottom status bar item to slide out the right sidebar panel.
+- **Command palette:** Run **Open Multi-Model Usage Dashboard** (`multi-model-usage.open`) or **Refresh Multi-Model Usage** (`multi-model-usage.refresh`).
+- **CLI:**
+  ```bash
+  # For installed release
+  orca plugin open eleanore2018.multi-model-usage --panel multi-model-usage
+
+  # For local development load
+  orca plugin open local.multi-model-usage --panel multi-model-usage
+  ```
 
 ![Interactive Walkthrough](./assets/demo.gif)
+
+*Walkthrough (20 FPS): clicking the bottom status bar entry to slide out the panel, reviewing the first-run welcome card & Today view, switching to Last 7 Days for multi-model trends and cache hit rate, exploring Workspaces, drilling into a model detail view, and browsing paginated Request Details.*
 
 ## Features
 
@@ -33,38 +102,6 @@ All source files and databases are opened **read-only**. No prompts, conversatio
 | **OpenCode** | `~/.local/share/opencode/opencode.db` (`XDG_DATA_HOME` respected) & Orca `orca-opencode-usage.json` | Tries `session_message` then `message` read-only; falls back to snapshot if DB missing/empty |
 | **Gemini CLI** | `~/.gemini/tmp/*/chats/*.json` | `tokens.input` includes cached; `thoughts` recorded as `reasoning` |
 | **pi** | `~/.pi/agent/sessions/**/*.jsonl` | Supports camelCase and snake_case fields |
-
-## Quick Start
-
-Requires **Orca** (`>=1.4.248`) and **Node.js** (`>=22.18.0`). Zero configuration is required out of the box.
-
-### Install from GitHub (Recommended)
-
-```bash
-# 1. Install directly from GitHub (re-run with the printed --approve <fingerprint> on first install)
-orca plugin install Eleanore2018/orca-usage-dashboard
-
-# 2. Open the sidebar panel (or click the bottom status bar item)
-orca plugin open eleanore2018.multi-model-usage --panel multi-model-usage
-
-# Update later to the latest release
-orca plugin update eleanore2018.multi-model-usage
-```
-
-### Load from a Local Clone (Development)
-
-```bash
-# 1. Validate plugin manifest
-orca plugin validate .
-
-# 2. Load as a development plugin (approve fingerprint on first load if prompted)
-orca plugin dev load .
-
-# 3. Open the sidebar panel
-orca plugin open local.multi-model-usage --panel multi-model-usage
-```
-
-You can also invoke **Open Multi-Model Usage Dashboard** (`multi-model-usage.open`) or **Refresh Multi-Model Usage** (`multi-model-usage.refresh`) from the Orca command palette, or click the status bar item.
 
 ## Configuration
 

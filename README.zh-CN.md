@@ -8,9 +8,78 @@
 
 ![多模型用量看板封面](./assets/cover.png)
 
-## 操作引导演示
+## 安装方式
+
+环境要求：**Orca**（`>=1.4.248`）与 **Node.js**（`>=22.18.0`）。开箱零配置即可使用。
+
+| 安装方式 | 适用场景 | 入口 / 命令 |
+| --- | --- | --- |
+| **1. 命令行一键安装**（推荐） | 终端快速安装与一键升级到最新 Release | `orca plugin install Eleanore2018/orca-usage-dashboard` |
+| **2. Orca 客户端界面 / 社区插件商城** | 图形化点击安装，无需敲命令 | **Settings → Plugins** 或 [onorca.dev 收录页](https://www.onorca.dev/plugins/Eleanore2018/orca-usage-dashboard) |
+| **3. 本地 `git clone` 开发加载** | 二次开发、本地调试与改码自动重载 | `git clone` + `orca plugin dev load .` |
+
+### 1. 命令行一键安装（推荐）
+
+通过 Orca CLI 直接从 GitHub 拉取最新 Release 标签安装：
+
+```bash
+# 从 GitHub 一键安装（默认安装最新 vX.Y.Z 标签）
+# 首次安装会列出权限清单，按终端提示附带 --approve <fingerprint> 重新执行即可启用
+orca plugin install Eleanore2018/orca-usage-dashboard
+
+# 后续一键更新至最新版本
+orca plugin update eleanore2018.multi-model-usage
+
+# 如需卸载
+orca plugin uninstall eleanore2018.multi-model-usage
+```
+
+> **首次权限确认说明：** 由于本插件运行本地只读 `trusted-worker`（申请 `storage:own`、`settings:own`、`workspace:read` 权限），首次安装时 Orca 会展示完整权限摘要并给出带 `--approve <fingerprint>` 的确认命令。
+
+![命令行一键安装演示](./assets/install.gif)
+
+### 2. Orca 图形界面 / 社区插件商城安装
+
+- **Orca 客户端直接安装：** 打开 Orca 的 **Settings → Plugins**，粘贴 `Eleanore2018/orca-usage-dashboard`（或完整仓库地址 `https://github.com/Eleanore2018/orca-usage-dashboard`），核对权限后批准即可。
+- **社区插件商城搜装：** 待收录进 **Orca Community Plugins** 后，可在 Orca 插件商城直接搜索 `多模型用量看板` / `multi-model-usage` 一键安装；也可访问插件收录页：[onorca.dev/plugins/Eleanore2018/orca-usage-dashboard](https://www.onorca.dev/plugins/Eleanore2018/orca-usage-dashboard)。
+
+### 3. 本地 `git clone` 开发加载
+
+适合本地阅读源码、自定义修改并实时热重载调试：
+
+```bash
+# 1. 克隆仓库
+git clone https://github.com/Eleanore2018/orca-usage-dashboard.git
+cd orca-usage-dashboard
+
+# 2. 校验插件清单
+orca plugin validate .
+
+# 3. 作为开发插件加载（首次按提示附带 --approve <fingerprint> 确认权限）
+orca plugin dev load .
+
+# 调试完成后如需移除开发版覆盖
+orca plugin dev unload .
+```
+
+## 操作引导与界面演示
+
+安装完成后，可通过以下任意方式打开侧栏用量看板：
+
+- **底部状态栏：** 点击底部状态栏的今日用量条目，直接滑出右侧面板。
+- **命令面板：** 执行「打开多模型用量看板」（`multi-model-usage.open`）或「刷新多模型用量」（`multi-model-usage.refresh`）。
+- **命令行：**
+  ```bash
+  # 正式安装的插件
+  orca plugin open eleanore2018.multi-model-usage --panel multi-model-usage
+
+  # 本地 dev load 加载的开发插件
+  orca plugin open local.multi-model-usage --panel multi-model-usage
+  ```
 
 ![操作引导演示](./assets/demo.gif)
+
+*操作演示（20 FPS）：点击底部状态栏滑出面板 → 浏览首次引导与「今天」视图 → 切换「近 7 天」查看多模型趋势与缓存命中率 → 切换「按工作区」下钻项目与分支 → 点击模型行查看单模型详情 → 翻阅「请求明细」分页记录。*
 
 ## 核心能力
 
@@ -33,38 +102,6 @@
 | **OpenCode** | `~/.local/share/opencode/opencode.db`（支持 `XDG_DATA_HOME`）与 Orca `orca-opencode-usage.json` | 按 `session_message` → `message` 优先级只读探测；DB 缺失或无事件时退回快照 |
 | **Gemini CLI** | `~/.gemini/tmp/*/chats/*.json` | `tokens.input` 已含 cached；`thoughts` 单列为 `reasoning` |
 | **pi** | `~/.pi/agent/sessions/**/*.jsonl` | 兼容 camelCase / snake_case；仅 total 时降置信度 |
-
-## 快速开始
-
-环境要求：**Orca**（`>=1.4.248`）与 **Node.js**（`>=22.18.0`）。开箱零配置即可使用。
-
-### 从 GitHub 一键安装（推荐）
-
-```bash
-# 1. 直接从 GitHub 安装（首次按提示附带 --approve <fingerprint> 确认权限）
-orca plugin install Eleanore2018/orca-usage-dashboard
-
-# 2. 打开侧栏面板（或直接点击底部状态栏入口）
-orca plugin open eleanore2018.multi-model-usage --panel multi-model-usage
-
-# 后续拉取最新版本更新
-orca plugin update eleanore2018.multi-model-usage
-```
-
-### 本地源码加载（开发调试）
-
-```bash
-# 1. 校验插件清单
-orca plugin validate .
-
-# 2. 作为开发插件加载（首次按提示使用 --approve <fingerprint> 批准）
-orca plugin dev load .
-
-# 3. 打开侧栏面板
-orca plugin open local.multi-model-usage --panel multi-model-usage
-```
-
-也可通过命令面板执行「打开多模型用量看板」（`multi-model-usage.open`）、「刷新多模型用量」（`multi-model-usage.refresh`），或点击状态栏入口。
 
 ## 配置说明
 
