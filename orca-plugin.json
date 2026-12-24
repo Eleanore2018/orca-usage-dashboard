@@ -4,6 +4,7 @@
   "name": "Multi-Model Usage Dashboard",
   "version": "0.2.0",
   "description": "Local-first, read-only token & cost analytics across Antigravity, Claude Code, Codex, OpenCode, Gemini CLI, and pi.",
+  "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
     "alt": "Multi-Model Usage Dashboard plugin for Orca showing 7-day token trends, cache hit rate, model breakdown, and status bar entry across 6 local AI coding agents."
