@@ -1,36 +1,70 @@
-# 多模型用量看板（`multi-model-usage`）
+<div align="center">
 
-[English](./README.md) | 简体中文
+# 多模型用量看板
 
-面向 [Orca](https://orca.so) 的**本地优先、只读**多模型 Token 用量看板插件。通过 HTML 侧栏（`preview/index.html`）与独立 trusted worker（`src/worker.ts`）汇总本机六类 AI Agent 的 Token 消耗与费用参考。
+**面向 [Orca](https://orca.so) 的本地优先、100% 只读多模型 Token 用量与费用参考插件**
+在一个交互式侧栏面板中统一汇总 **Antigravity · Claude Code · Codex · OpenCode · Gemini CLI · pi** 用量。
 
-所有来源文件与数据库均以**只读方式**打开，不上传、不写回任何来源文件，不采集对话正文。
+[![Release](https://img.shields.io/badge/release-v0.1.0-58a6ff?style=flat-square)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.1.0)
+[![Orca](https://img.shields.io/badge/Orca-%3E%3D1.4.248-1f6feb?style=flat-square)](https://orca.so)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.18.0-3fb950?style=flat-square)](https://nodejs.org)
+[![Read-Only](https://img.shields.io/badge/来源读取-100%25%20只读-2ea043?style=flat-square)](#六类来源全部只读)
+[![License: MIT](https://img.shields.io/badge/license-MIT-8b949e?style=flat-square)](./LICENSE)
 
-![多模型用量看板封面](./assets/cover.png)
+[English](./README.md) · **简体中文**
+
+[安装方式](#安装方式) · [操作演示](#操作引导与界面演示) · [核心能力](#核心能力) · [六类来源](#六类来源全部只读) · [配置说明](#配置说明)
+
+<br />
+
+<img src="./assets/cover.png" alt="多模型用量看板封面" width="100%" />
+
+</div>
+
+> **隐私与只读承诺：** 所有来源文件与数据库均以**只读方式**打开，不上传、不写回任何来源文件，不采集对话正文。
 
 ## 安装方式
 
-环境要求：**Orca**（`>=1.4.248`）与 **Node.js**（`>=22.18.0`）。开箱零配置即可使用。
+环境要求：**Orca**（`>=1.4.248`）与 **Node.js**（`>=22.18.0`），开箱零配置即可使用。下方提供三种安装方式标签页（默认展开方式 1，点击任意折叠栏即可展开对应步骤与独立演示动图）：
 
-| 安装方式 | 适用场景 | 入口 / 命令 |
-| --- | --- | --- |
-| **1. 命令行一键安装**（推荐） | 终端快速安装与一键升级到最新 Release | `orca plugin install Eleanore2018/orca-usage-dashboard` |
-| **2. Orca 客户端界面 / 社区插件商城** | 图形化点击安装，无需敲命令 | **Settings → Plugins** 或 [onorca.dev 收录页](https://www.onorca.dev/plugins/Eleanore2018/orca-usage-dashboard) |
-| **3. 本地 `git clone` 开发加载** | 二次开发、本地调试与改码自动重载 | `git clone` + `orca plugin dev load .` |
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <strong>1 · 命令行一键安装</strong><br />
+      <sub>推荐 · 快速安装与一键升级</sub><br /><br />
+      <code>orca plugin install</code><br /><br />
+      <a href="#install-cli">查看步骤与演示 ↓</a>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <strong>2 · Orca 界面 / 插件商城</strong><br />
+      <sub>图形化点击，无需终端</sub><br /><br />
+      <strong>Settings → Plugins</strong> · <a href="https://www.onorca.dev/plugins/Eleanore2018/orca-usage-dashboard">onorca.dev</a><br /><br />
+      <a href="#install-gui">查看步骤与演示 ↓</a>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <strong>3 · 本地 <code>git clone</code></strong><br />
+      <sub>二次开发与改码热重载</sub><br /><br />
+      <code>orca plugin dev load .</code><br /><br />
+      <a href="#install-dev">查看步骤与演示 ↓</a>
+    </td>
+  </tr>
+</table>
 
-### 1. 命令行一键安装（推荐）
+<a id="install-cli"></a>
+<details open>
+<summary><strong>Tab 1 · 命令行一键安装（推荐）</strong> — 通过 Orca CLI 从 GitHub 直接安装与更新</summary>
 
-通过 Orca CLI 直接从 GitHub 拉取最新 Release 标签安装：
+<br />
 
 ```bash
-# 从 GitHub 一键安装（默认安装最新 vX.Y.Z 标签）
+# 1. 从 GitHub 一键安装（默认拉取最新 vX.Y.Z 标签）
 # 首次安装会列出权限清单，按终端提示附带 --approve <fingerprint> 重新执行即可启用
 orca plugin install Eleanore2018/orca-usage-dashboard
 
-# 后续一键更新至最新版本
+# 2. 后续一键更新至最新版本
 orca plugin update eleanore2018.multi-model-usage
 
-# 如需卸载
+# 可选：卸载插件
 orca plugin uninstall eleanore2018.multi-model-usage
 ```
 
@@ -38,14 +72,26 @@ orca plugin uninstall eleanore2018.multi-model-usage
 
 ![命令行一键安装演示](./assets/install.gif)
 
-### 2. Orca 图形界面 / 社区插件商城安装
+</details>
 
-- **Orca 客户端直接安装：** 打开 Orca 的 **Settings → Plugins**，粘贴 `Eleanore2018/orca-usage-dashboard`（或完整仓库地址 `https://github.com/Eleanore2018/orca-usage-dashboard`），核对权限后批准即可。
-- **社区插件商城搜装：** 待收录进 **Orca Community Plugins** 后，可在 Orca 插件商城直接搜索 `多模型用量看板` / `multi-model-usage` 一键安装；也可访问插件收录页：[onorca.dev/plugins/Eleanore2018/orca-usage-dashboard](https://www.onorca.dev/plugins/Eleanore2018/orca-usage-dashboard)。
+<a id="install-gui"></a>
+<details>
+<summary><strong>Tab 2 · Orca 客户端界面 / 社区插件商城</strong> — 点击展开图形界面与 onorca.dev 商城安装演示</summary>
 
-### 3. 本地 `git clone` 开发加载
+<br />
 
-适合本地阅读源码、自定义修改并实时热重载调试：
+- **Orca 客户端直接安装：** 打开 Orca 的 **Settings → Plugins**，粘贴 `Eleanore2018/orca-usage-dashboard`（或完整仓库地址 `https://github.com/Eleanore2018/orca-usage-dashboard`），核对本地只读权限后点击 **Approve & Install** 即可。
+- **社区插件商城搜装：** 待收录进 **Orca Community Plugins** 后，可在插件商城直接搜索 `多模型用量看板` / `multi-model-usage` 安装；也可访问收录页：[onorca.dev/plugins/Eleanore2018/orca-usage-dashboard](https://www.onorca.dev/plugins/Eleanore2018/orca-usage-dashboard)。
+
+![Orca 客户端界面与社区插件商城安装演示](./assets/install-gui.gif)
+
+</details>
+
+<a id="install-dev"></a>
+<details>
+<summary><strong>Tab 3 · 本地 <code>git clone</code> 开发加载</strong> — 点击展开本地校验、热重载加载演示</summary>
+
+<br />
 
 ```bash
 # 1. 克隆仓库
@@ -61,6 +107,10 @@ orca plugin dev load .
 # 调试完成后如需移除开发版覆盖
 orca plugin dev unload .
 ```
+
+![本地 git clone 开发加载演示](./assets/install-dev.gif)
+
+</details>
 
 ## 操作引导与界面演示
 

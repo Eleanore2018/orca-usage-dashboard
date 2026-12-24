@@ -1,36 +1,70 @@
-# Multi-Model Usage Dashboard (`multi-model-usage`)
+<div align="center">
 
-English | [简体中文](./README.zh-CN.md)
+# Multi-Model Usage Dashboard
 
-A **local-first, read-only** [Orca](https://orca.so) plugin that aggregates token usage and estimated cost across six local AI coding agents inside an interactive HTML sidebar panel and trusted Node.js worker.
+**Local-first, 100% read-only token & cost analytics plugin for [Orca](https://orca.so)**
+Aggregating **Antigravity · Claude Code · Codex · OpenCode · Gemini CLI · pi** in one interactive sidebar panel.
 
-All source files and databases are opened **read-only**. No prompts, conversation transcripts, or usage metrics ever leave your machine.
+[![Release](https://img.shields.io/badge/release-v0.1.0-58a6ff?style=flat-square)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.1.0)
+[![Orca](https://img.shields.io/badge/Orca-%3E%3D1.4.248-1f6feb?style=flat-square)](https://orca.so)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.18.0-3fb950?style=flat-square)](https://nodejs.org)
+[![Read-Only](https://img.shields.io/badge/sources-100%25%20read--only-2ea043?style=flat-square)](#supported-sources-all-read-only)
+[![License: MIT](https://img.shields.io/badge/license-MIT-8b949e?style=flat-square)](./LICENSE)
 
-![Multi-Model Usage Dashboard Cover](./assets/cover.png)
+**English** · [简体中文](./README.zh-CN.md)
+
+[Installation](#installation) · [Walkthrough](#usage--interactive-walkthrough) · [Features](#features) · [Supported Sources](#supported-sources-all-read-only) · [Configuration](#configuration)
+
+<br />
+
+<img src="./assets/cover.png" alt="Multi-Model Usage Dashboard Cover" width="100%" />
+
+</div>
+
+> **Privacy by architecture:** Every source file and SQLite database is opened **read-only**. No prompts, conversation transcripts, or usage metrics ever leave your machine.
 
 ## Installation
 
-Requires **Orca** (`>=1.4.248`) and **Node.js** (`>=22.18.0`). Zero configuration is required out of the box.
+Requires **Orca** (`>=1.4.248`) and **Node.js** (`>=22.18.0`). Zero configuration is required out of the box. Choose one of the three installation tabs below (click any collapsed panel to view its steps and dedicated demo):
 
-| Method | Best For | Entry / Command |
-| --- | --- | --- |
-| **1. CLI One-Line Install** *(Recommended)* | Fast install & versioned updates from terminal | `orca plugin install Eleanore2018/orca-usage-dashboard` |
-| **2. Orca Desktop UI / Community Plugins** | Visual setup without using a terminal | **Settings → Plugins** or [onorca.dev listing](https://www.onorca.dev/plugins/Eleanore2018/orca-usage-dashboard) |
-| **3. Local `git clone` (Development)** | Modifying source code & live reloading | `git clone` + `orca plugin dev load .` |
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <strong>1 · CLI One-Line Install</strong><br />
+      <sub>Recommended · Fast &amp; versioned</sub><br /><br />
+      <code>orca plugin install</code><br /><br />
+      <a href="#install-cli">View steps &amp; demo ↓</a>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <strong>2 · Orca UI / Marketplace</strong><br />
+      <sub>No terminal required</sub><br /><br />
+      <strong>Settings → Plugins</strong> · <a href="https://www.onorca.dev/plugins/Eleanore2018/orca-usage-dashboard">onorca.dev</a><br /><br />
+      <a href="#install-gui">View steps &amp; demo ↓</a>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <strong>3 · Local <code>git clone</code></strong><br />
+      <sub>Development &amp; live reload</sub><br /><br />
+      <code>orca plugin dev load .</code><br /><br />
+      <a href="#install-dev">View steps &amp; demo ↓</a>
+    </td>
+  </tr>
+</table>
 
-### 1. CLI One-Line Install (Recommended)
+<a id="install-cli"></a>
+<details open>
+<summary><strong>Tab 1 · CLI One-Line Install (Recommended)</strong> — install &amp; update directly from GitHub via Orca CLI</summary>
 
-Install the latest release tag directly from GitHub via the Orca CLI:
+<br />
 
 ```bash
-# Install from GitHub (defaults to the newest vX.Y.Z tag)
+# 1. Install latest release tag from GitHub
 # On first install, re-run with the printed --approve <fingerprint> to grant read-only worker permissions
 orca plugin install Eleanore2018/orca-usage-dashboard
 
-# Update later to the latest release
+# 2. Update later to the latest release
 orca plugin update eleanore2018.multi-model-usage
 
-# Uninstall if needed
+# Optional: uninstall
 orca plugin uninstall eleanore2018.multi-model-usage
 ```
 
@@ -38,14 +72,26 @@ orca plugin uninstall eleanore2018.multi-model-usage
 
 ![CLI Installation Walkthrough](./assets/install.gif)
 
-### 2. Orca Desktop UI / Community Plugins Marketplace
+</details>
 
-- **Install directly in Orca UI:** Open **Settings → Plugins** in the Orca desktop app, paste `Eleanore2018/orca-usage-dashboard` (or `https://github.com/Eleanore2018/orca-usage-dashboard`), review the requested permissions, and approve.
-- **Orca Community Plugins Marketplace:** Once indexed in **Orca Community Plugins**, you can search and install `Multi-Model Usage Dashboard` directly inside Orca, or open the plugin listing page on [onorca.dev](https://www.onorca.dev/plugins/Eleanore2018/orca-usage-dashboard).
+<a id="install-gui"></a>
+<details>
+<summary><strong>Tab 2 · Orca Desktop UI &amp; Community Plugins Marketplace</strong> — click to expand GUI &amp; onorca.dev guide</summary>
 
-### 3. Local `git clone` (Development)
+<br />
 
-Clone the repository to inspect, customize, or contribute with automatic reload on edit:
+- **Install directly in Orca UI:** Open **Settings → Plugins** in the Orca desktop app, paste `Eleanore2018/orca-usage-dashboard` (or `https://github.com/Eleanore2018/orca-usage-dashboard`), review the read-only permissions, and click **Approve & Install**.
+- **Orca Community Plugins Marketplace:** Once indexed in **Orca Community Plugins**, search and install `Multi-Model Usage Dashboard` directly inside Orca, or visit the plugin listing page at [onorca.dev/plugins/Eleanore2018/orca-usage-dashboard](https://www.onorca.dev/plugins/Eleanore2018/orca-usage-dashboard).
+
+![Orca Desktop UI & Community Marketplace Installation](./assets/install-gui.gif)
+
+</details>
+
+<a id="install-dev"></a>
+<details>
+<summary><strong>Tab 3 · Local <code>git clone</code> (Development)</strong> — click to expand local dev load &amp; live-reload guide</summary>
+
+<br />
 
 ```bash
 # 1. Clone the repository
@@ -61,6 +107,10 @@ orca plugin dev load .
 # Optional: remove the development override when finished
 orca plugin dev unload .
 ```
+
+![Local Development Load Walkthrough](./assets/install-dev.gif)
+
+</details>
 
 ## Usage & Interactive Walkthrough
 
