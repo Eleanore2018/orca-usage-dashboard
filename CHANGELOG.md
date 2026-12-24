@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.2.2] — 2026-12-24
+
+### Changed
+- **Refactored Sidebar Filter Drawer & Single-Row Toolbar**: Kept the primary toolbar single-row across wide and narrow sidebars with a funnel trigger and active filter count badge; moved the optional **Full Insights** button to the top header; converted `#options` into a full-row structured filter drawer (`Source` with missing-source hints, `Scope`, and `Model` search) and added a collapsed active-filter chips bar with one-click removal and clear.
+- **Minimal Permissions**: Removed the unused `workspace:read` capability from `orca-plugin.json` and bilingual READMEs, retaining only `storage:own` and `settings:own`.
+- **Plugin Marketplace Listing & Visual Refresh**: Improved manifest metadata (`description`, `author`, `homepage`, `screenshots`), regenerated `1600×1000` (16:10) safe-margin bilingual covers (`assets/cover.png`, `assets/cover.zh-CN.png`), added two marketplace detail screenshots (`assets/screenshot-filters.png`, `assets/screenshot-zh.png`), and added a release sync checklist in `AGENTS.md`.
+- **First-Run Release Card (`v0.2.2`)**: Updated bilingual onboarding card highlights and release notes link.
+
+---
+
 ## [0.2.1] — 2026-12-24
 
 ### Added
@@ -40,6 +50,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Private Local SQLite Ledger & Bounded Recovery Snapshots**: Transactional history retention in `~/.local/share/orca-usage-ledger/usage.sqlite` (`0700`/`0600`) with host-bounded v3 recovery snapshots and optional local Unix Domain Socket IPC (`src/usage-link.ts`).
 - **Zero Runtime Dependencies**: Pure Node.js (`>=22.18.0`, built-in `node:sqlite` and native TypeScript execution) with cross-platform CI (`macOS`, `Linux`, `Windows`).
 
+[0.2.2]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.2
 [0.2.1]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.1.0

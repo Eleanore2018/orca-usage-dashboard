@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "multi-model-usage",
   "name": "Multi-Model Usage Dashboard",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "One-click status bar & sidebar analytics for 6 local AI coding agents (Antigravity, Claude Code, Codex, OpenCode, Gemini CLI, pi) — track tokens, cache hit rate, Git branch spend & estimated cost with EN/中文 UI. 100% local read-only, zero uploads.",
   "author": {
     "name": "Eleanore2018",
