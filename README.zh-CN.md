@@ -2,7 +2,7 @@
 
 # 多模型用量看板
 
-**面向 [Orca](https://orca.so) 的本地优先、100% 只读多模型 Token 用量与费用参考插件**
+**面向 [Orca](https://orca.so) 的本地优先、100% 只读多模型 Token 用量与费用参考插件**<br />
 在一个交互式侧栏面板中统一汇总 **Antigravity · Claude Code · Codex · OpenCode · Gemini CLI · pi** 用量。
 
 [![Release](https://img.shields.io/badge/release-v0.1.0-58a6ff?style=flat-square)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.1.0)

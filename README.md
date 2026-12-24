@@ -2,7 +2,7 @@
 
 # Multi-Model Usage Dashboard
 
-**Local-first, 100% read-only token & cost analytics plugin for [Orca](https://orca.so)**
+**Local-first, 100% read-only token & cost analytics plugin for [Orca](https://orca.so)**<br />
 Aggregating **Antigravity · Claude Code · Codex · OpenCode · Gemini CLI · pi** in one interactive sidebar panel.
 
 [![Release](https://img.shields.io/badge/release-v0.1.0-58a6ff?style=flat-square)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.1.0)
