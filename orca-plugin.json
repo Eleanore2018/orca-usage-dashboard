@@ -3,12 +3,29 @@
   "id": "multi-model-usage",
   "name": "Multi-Model Usage Dashboard",
   "version": "0.2.1",
-  "description": "Local-first, read-only token & cost analytics across Antigravity, Claude Code, Codex, OpenCode, Gemini CLI, and pi.",
+  "description": "One-click status bar & sidebar analytics for 6 local AI coding agents (Antigravity, Claude Code, Codex, OpenCode, Gemini CLI, pi) — track tokens, cache hit rate, Git branch spend & estimated cost with EN/中文 UI. 100% local read-only, zero uploads.",
+  "author": {
+    "name": "Eleanore2018",
+    "url": "https://github.com/Eleanore2018"
+  },
+  "homepage": "https://github.com/Eleanore2018/orca-usage-dashboard#readme",
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
-    "alt": "Multi-Model Usage Dashboard plugin for Orca showing 7-day token trends, cache hit rate, model breakdown, and status bar entry across 6 local AI coding agents."
+    "alt": "Multi-Model Usage Dashboard showing 7-day token trends, cache hit rate, filter chips, and bottom status bar across 6 local agents."
   },
+  "screenshots": [
+    {
+      "path": "assets/screenshot-filters.png",
+      "alt": "Structured Source/Scope/Model filter drawer and active filter chips across wide and narrow sidebar layouts.",
+      "caption": "Structured filter drawer & active filter chips — clean single-row toolbar across wide and narrow sidebars"
+    },
+    {
+      "path": "assets/screenshot-zh.png",
+      "alt": "Simplified Chinese light-theme dashboard showing filter drawer, 24h hourly trend, and model ranking.",
+      "caption": "Bilingual English & 简体中文 UI — light/dark themes, 24h hourly trend & Git branch attribution"
+    }
+  ],
   "license": "MIT",
   "repository": "https://github.com/Eleanore2018/orca-usage-dashboard",
   "engines": {
@@ -113,9 +130,6 @@
     },
     {
       "kind": "settings:own"
-    },
-    {
-      "kind": "workspace:read"
     }
   ]
 }

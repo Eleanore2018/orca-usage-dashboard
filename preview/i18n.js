@@ -29,6 +29,15 @@ const I18N_MESSAGES = {
     rangeAll: "全部",
     filter: "筛选",
     filtered: "已筛选",
+    filterHint: " · 来源/场景/模型",
+    filterBtnAria: "筛选：来源、场景、模型",
+    filterBtnActiveAria: "筛选（已选 {count} 项）",
+    filterGroupSource: "来源",
+    filterGroupScope: "场景",
+    filterGroupModel: "模型",
+    activeFiltersAria: "已选筛选条件",
+    removeFilterAria: "移除{label}筛选：{value}",
+    clearFilters: "清空筛选",
     scopeGroupAria: "工作场景",
     scopeAll: "全部",
     scopeCoding: "研发仓库",
@@ -210,6 +219,15 @@ const I18N_MESSAGES = {
     rangeAll: "All",
     filter: "Filters",
     filtered: "Filtered",
+    filterHint: " · Source/Scope/Model",
+    filterBtnAria: "Filters: Source, Scope, Model",
+    filterBtnActiveAria: "Filters ({count} active)",
+    filterGroupSource: "Source",
+    filterGroupScope: "Scope",
+    filterGroupModel: "Model",
+    activeFiltersAria: "Active filters",
+    removeFilterAria: "Remove {label} filter: {value}",
+    clearFilters: "Clear filters",
     scopeGroupAria: "Workspace scope",
     scopeAll: "All",
     scopeCoding: "Coding",
@@ -494,6 +512,12 @@ function applyStaticI18n() {
   setAttr("usage-model-search", "placeholder", "modelSearchPlaceholder");
   setAttr("usage-model-search", "aria-label", "modelSearchAria");
   setAttr("usage-source-pills", "aria-label", "sourceFilterAria");
+  setText("filters-label-base", "filter");
+  setText("filters-label-hint", "filterHint");
+  setText("filter-label-source", "filterGroupSource");
+  setText("filter-label-scope", "filterGroupScope");
+  setText("filter-label-model", "filterGroupModel");
+  setAttr("usage-active-filters", "aria-label", "activeFiltersAria");
   setText("open-web", "openWeb");
   setText("btn-usage-reset", "reset");
 }

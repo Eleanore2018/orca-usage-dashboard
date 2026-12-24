@@ -36,12 +36,34 @@ async function mountPreview(
     }]
   }
   const timers = new Map<number, () => void>()
-  const listeners = new Map<string, () => void>()
+  const listeners = new Map<string, (ev?: unknown) => void>()
+  const initialHiddenIds = new Set(['open-web', 'whats-new-card', 'options', 'filters-count', 'usage-active-filters'])
   function element(id: string) {
+    const classes = new Set<string>(id === 'btn-usage-reset' ? ['hidden'] : [])
+    const attrs = new Map<string, string>()
     return {
-      innerHTML: '', textContent: '', hidden: id === 'open-web' || id === 'whats-new-card', classList: { add() {}, remove() {}, toggle() {} },
-      getAttribute: () => id, setAttribute() {}, removeAttribute() {}, querySelector: () => null,
-      addEventListener: (name: string, fn: () => void) => listeners.set(id + name, fn)
+      innerHTML: '',
+      textContent: '',
+      value: '',
+      hidden: initialHiddenIds.has(id),
+      classes,
+      attrs,
+      classList: {
+        add(...names: string[]) { for (const n of names) classes.add(n) },
+        remove(...names: string[]) { for (const n of names) classes.delete(n) },
+        toggle(name: string, force?: boolean) {
+          const next = force === undefined ? !classes.has(name) : Boolean(force)
+          if (next) classes.add(name)
+          else classes.delete(name)
+          return next
+        },
+        contains(name: string) { return classes.has(name) }
+      },
+      getAttribute: (name: string) => attrs.has(name) ? attrs.get(name)! : id,
+      setAttribute(name: string, value: string) { attrs.set(name, String(value)) },
+      removeAttribute(name: string) { attrs.delete(name) },
+      querySelector: () => null,
+      addEventListener: (name: string, fn: (ev?: unknown) => void) => listeners.set(id + name, fn)
     }
   }
   const nodes = new Map<string, ReturnType<typeof element>>()
@@ -51,7 +73,11 @@ async function mountPreview(
   }
   const document = {
     ...node('doc'), title: '', body: node('body'), documentElement: { clientWidth: 370, setAttribute() {} }, getElementById: node,
-    querySelectorAll: (selector: string) => selector === '[data-usage-range]' ? [node('7d')] : []
+    querySelectorAll: (selector: string) => {
+      if (selector === '[data-usage-range]') return [node('7d')]
+      if (selector === '[data-usage-scope]') return [node('coding')]
+      return []
+    }
   }
   const openedUrls: string[] = []
   const plugin = {
@@ -100,8 +126,22 @@ async function mountPreview(
   })
   await settle()
   return {
-    html: () => node('usage-body').innerHTML, button: node('btn-usage-refresh'), langButton: node('btn-usage-lang'), titleNode: node('usage-title-text'), openWebButton: node('open-web'), whatsNewCard: node('whats-new-card'), whatsNewTitle: node('whats-new-title'), openedUrls, releaseRefresh, calls, timers, settings,
-    emit: (event: string) => listeners.get(event)!(),
+    html: () => node('usage-body').innerHTML,
+    node,
+    button: node('btn-usage-refresh'),
+    langButton: node('btn-usage-lang'),
+    titleNode: node('usage-title-text'),
+    openWebButton: node('open-web'),
+    whatsNewCard: node('whats-new-card'),
+    whatsNewTitle: node('whats-new-title'),
+    filterButton: node('filters'),
+    filterCount: node('filters-count'),
+    optionsDrawer: node('options'),
+    activeFiltersBar: node('usage-active-filters'),
+    resetButton: node('btn-usage-reset'),
+    modelSearch: node('usage-model-search'),
+    openedUrls, releaseRefresh, calls, timers, settings,
+    emit: (event: string, payload?: unknown) => listeners.get(event)!(payload),
     click(attr: string, value: string) {
       const target = {
         closest: (selector: string) => selector === 'button' || selector === '[' + attr + ']' ? target : null,
@@ -112,6 +152,10 @@ async function mountPreview(
     },
     advance(time: string) {
       now = new Date(time).getTime()
+      for (const [at, fn] of [...timers]) if (at <= now) { timers.delete(at); fn() }
+    },
+    advanceMs(ms: number) {
+      now += ms
       for (const [at, fn] of [...timers]) if (at <= now) { timers.delete(at); fn() }
     }
   }
@@ -305,4 +349,96 @@ test('preview follows Orca host locale automatically and supports manual languag
   await settle()
   assert.equal(enView.titleNode.textContent, 'Usage Insights')
   assert.ok(enView.html().includes('Total Tokens'))
+})
+
+test('filter toolbar keeps #open-web in header and organizes #options as a structured drawer', () => {
+  const html = readFileSync(new URL('../preview/index.html', import.meta.url), 'utf8')
+  const headerHtml = html.match(/<header>[\s\S]*?<\/header>/)?.[0] || ''
+  const optionsHtml = html.match(/<div id="options"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/)?.[0] || ''
+  assert.ok(headerHtml.includes('id="open-web"'), '#open-web should live in header')
+  assert.ok(!optionsHtml.includes('id="open-web"'), '#open-web should not be mixed inside #options')
+  assert.ok(html.includes('id="usage-active-filters"'))
+  assert.ok(html.includes('id="filters-count"'))
+  assert.ok(html.includes('id="filter-label-source"'))
+  assert.ok(html.includes('id="filter-label-scope"'))
+  assert.ok(html.includes('id="filter-label-model"'))
+})
+
+test('filter button badge, collapsed active chips bar, individual chip removal, clear-filters, and i18n work together', async () => {
+  const view = await mountPreview('2026-12-07T13:00:00')
+  assert.equal(view.optionsDrawer.hidden, true)
+  assert.equal(view.filterCount.hidden, true)
+  assert.equal(view.activeFiltersBar.hidden, true)
+  assert.equal(view.filterButton.classList.contains('selected'), false)
+  assert.equal(view.node('filters-label-base').textContent, '筛选')
+  assert.equal(view.node('filters-label-hint').textContent, ' · 来源/场景/模型')
+
+  // Switch range to 7d and expand filter drawer
+  view.emit('7dclick')
+  await settle()
+  view.emit('filtersclick')
+  assert.equal(view.optionsDrawer.hidden, false)
+  assert.equal(view.filterButton.getAttribute('aria-expanded'), 'true')
+
+  // Select source + scope + model query while drawer is expanded
+  view.click('data-usage-src-pill', 'codex')
+  await settle()
+  view.emit('codingclick')
+  await settle()
+  view.modelSearch.value = 'claude'
+  view.emit('usage-model-searchinput', { target: { value: 'claude' } })
+  view.advanceMs(200)
+  await settle()
+
+  assert.equal(view.filterButton.classList.contains('selected'), true)
+  assert.equal(view.filterCount.hidden, false)
+  assert.equal(view.filterCount.textContent, '3')
+  assert.equal(view.resetButton.classList.contains('hidden'), false)
+  // Drawer is open, so collapsed active-chips bar stays hidden to avoid duplication
+  assert.equal(view.activeFiltersBar.hidden, true)
+
+  // Collapse drawer -> active chips strip appears with 3 removable chips + clear button
+  view.emit('filtersclick')
+  assert.equal(view.optionsDrawer.hidden, true)
+  assert.equal(view.filterButton.getAttribute('aria-expanded'), 'false')
+  assert.equal(view.activeFiltersBar.hidden, false)
+  assert.ok(view.activeFiltersBar.innerHTML.includes('data-usage-remove-source="codex"'))
+  assert.ok(view.activeFiltersBar.innerHTML.includes('data-usage-remove-scope="1"'))
+  assert.ok(view.activeFiltersBar.innerHTML.includes('data-usage-remove-model="1"'))
+  assert.ok(view.activeFiltersBar.innerHTML.includes('清空筛选'))
+
+  // Language toggle re-renders drawer labels & active chips in English
+  view.emit('btn-usage-langclick')
+  await settle()
+  assert.equal(view.node('filters-label-base').textContent, 'Filters')
+  assert.equal(view.node('filters-label-hint').textContent, ' · Source/Scope/Model')
+  assert.equal(view.node('filter-label-source').textContent, 'Source')
+  assert.equal(view.node('filter-label-scope').textContent, 'Scope')
+  assert.equal(view.node('filter-label-model').textContent, 'Model')
+  assert.ok(view.activeFiltersBar.innerHTML.includes('Clear filters'))
+  assert.ok(view.activeFiltersBar.innerHTML.includes('Coding'))
+
+  // Remove model chip individually -> count drops to 2 and search input clears
+  view.click('data-usage-remove-model', '1')
+  await settle()
+  assert.equal(view.modelSearch.value, '')
+  assert.equal(view.filterCount.textContent, '2')
+  assert.ok(!view.activeFiltersBar.innerHTML.includes('data-usage-remove-model'))
+
+  // Click clear-filters -> clears source & scope while keeping 7d range
+  view.click('data-usage-clear-filters', '1')
+  await settle()
+  assert.equal(view.filterCount.hidden, true)
+  assert.equal(view.activeFiltersBar.hidden, true)
+  assert.equal(view.filterButton.classList.contains('selected'), false)
+  assert.equal(view.calls[view.calls.length - 1].filter?.range, '7d')
+  assert.equal(view.calls[view.calls.length - 1].filter?.scope, 'all')
+  assert.deepEqual([...(view.calls[view.calls.length - 1].filter?.sources || [])], [])
+  assert.equal(view.resetButton.classList.contains('hidden'), false)
+
+  // Full reset returns range to today and hides reset button
+  view.emit('btn-usage-resetclick')
+  await settle()
+  assert.equal(view.calls[view.calls.length - 1].filter?.range, 'today')
+  assert.equal(view.resetButton.classList.contains('hidden'), true)
 })

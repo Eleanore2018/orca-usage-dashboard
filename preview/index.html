@@ -13,8 +13,9 @@
   <header>
     <h1><svg aria-hidden="true" width="20" height="20" viewBox="0 0 128 128" fill="none"><defs><linearGradient id="mmu-logo-bg" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1a2742"/><stop offset="100%" stop-color="#0b101b"/></linearGradient><linearGradient id="mmu-logo-bd" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#79c0ff" stop-opacity="0.65"/><stop offset="100%" stop-color="#bc8cff" stop-opacity="0.5"/></linearGradient><linearGradient id="mmu-logo-b1" x1="36" y1="54" x2="36" y2="98" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#58a6ff"/><stop offset="100%" stop-color="#1f6feb"/></linearGradient><linearGradient id="mmu-logo-b2" x1="64" y1="34" x2="64" y2="98" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#79c0ff"/><stop offset="100%" stop-color="#388bfd"/></linearGradient><linearGradient id="mmu-logo-b3" x1="92" y1="46" x2="92" y2="98" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#d2a8ff"/><stop offset="100%" stop-color="#8957e5"/></linearGradient><linearGradient id="mmu-logo-sp" x1="22" y1="68" x2="104" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#58a6ff"/><stop offset="100%" stop-color="#3fb950"/></linearGradient></defs><rect x="4" y="4" width="120" height="120" rx="28" fill="url(#mmu-logo-bg)" stroke="url(#mmu-logo-bd)" stroke-width="4"/><rect x="24" y="60" width="20" height="38" rx="6" fill="url(#mmu-logo-b1)"/><rect x="54" y="38" width="20" height="60" rx="6" fill="url(#mmu-logo-b2)"/><rect x="84" y="48" width="20" height="50" rx="6" fill="url(#mmu-logo-b3)"/><path d="M 22 66 C 38 66, 44 43, 64 40 C 80 38, 86 33, 98 27" stroke="url(#mmu-logo-sp)" stroke-width="5.5" stroke-linecap="round"/><circle cx="98" cy="27" r="7" fill="#3fb950"/></svg><span id="usage-title-text">用量洞察</span></h1>
     <span id="usage-scan-meta" class="mono muted">连接中…</span>
+    <button id="open-web" type="button" class="btn btn-ghost btn-sm open-web-btn" hidden>完整洞察 ↗</button>
     <button id="btn-usage-lang" type="button" class="btn btn-ghost btn-sm lang-toggle-btn" title="切换到 English" aria-label="切换界面语言为英文">EN</button>
-    <button id="btn-usage-refresh" class="btn btn-default btn-sm">刷新</button>
+    <button id="btn-usage-refresh" type="button" class="btn btn-default btn-sm">刷新</button>
   </header>
   <main id="panel-usage" class="tab-panel">
     <section id="whats-new-card" class="whats-new-card" aria-labelledby="whats-new-title" hidden>
@@ -34,25 +35,45 @@
       </div>
     </section>
     <div class="usage-toolbar">
-      <div id="usage-range-group" class="seg-group" role="group" aria-label="时间范围">
-        <button class="seg-item active" data-usage-range="today">今天</button>
-        <button class="seg-item" data-usage-range="week">本周</button>
-        <button class="seg-item" data-usage-range="7d">近 7 天</button>
-        <button class="seg-item" data-usage-range="30d">近 30 天</button>
-        <button class="seg-item" data-usage-range="all">全部</button>
-      </div>
-      <button id="filters" class="btn btn-default btn-sm" aria-controls="options" aria-expanded="false">筛选</button>
-      <div id="options" hidden>
-        <div id="usage-scope-group" class="seg-group" role="group" aria-label="工作场景">
-          <button class="seg-item active" data-usage-scope="all">全部</button>
-          <button class="seg-item" data-usage-scope="coding">研发仓库</button>
-          <button class="seg-item" data-usage-scope="bot">自动化 Bot</button>
+      <div class="usage-toolbar-main">
+        <div id="usage-range-group" class="seg-group" role="group" aria-label="时间范围">
+          <button type="button" class="seg-item active" data-usage-range="today">今天</button>
+          <button type="button" class="seg-item" data-usage-range="week">本周</button>
+          <button type="button" class="seg-item" data-usage-range="7d">近 7 天</button>
+          <button type="button" class="seg-item" data-usage-range="30d">近 30 天</button>
+          <button type="button" class="seg-item" data-usage-range="all">全部</button>
         </div>
-        <input type="search" id="usage-model-search" placeholder="过滤模型…" aria-label="搜索模型" class="gh-input search-input">
-        <div id="usage-source-pills" class="source-pill-group" role="group" aria-label="来源筛选"></div>
-        <button id="open-web" class="btn btn-ghost btn-sm" hidden>完整洞察 ↗</button>
+        <div class="usage-toolbar-actions">
+          <button id="filters" type="button" class="btn btn-default btn-sm filter-toggle-btn" aria-controls="options" aria-expanded="false" aria-label="筛选：来源、场景、模型">
+            <svg class="filter-icon" aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M1.75 3.25h12.5L9.5 8.6v3.9l-3 1.5V8.6L1.75 3.25z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            <span class="filter-label"><span id="filters-label-base">筛选</span><span id="filters-label-hint" class="filter-label-hint"> · 来源/场景/模型</span></span>
+            <span id="filters-count" class="filter-count-badge mono" hidden>0</span>
+            <span class="filter-chevron" aria-hidden="true">▾</span>
+          </button>
+          <button id="btn-usage-reset" type="button" class="btn btn-ghost btn-sm hidden">重置</button>
+        </div>
       </div>
-      <button id="btn-usage-reset" class="btn btn-ghost btn-sm hidden">重置</button>
+      <div id="usage-active-filters" class="active-filters-bar" role="region" aria-label="已选筛选条件" hidden></div>
+      <div id="options" class="filter-drawer" hidden>
+        <div class="filter-drawer-row filter-drawer-row-source">
+          <span id="filter-label-source" class="filter-group-label">来源</span>
+          <div id="usage-source-pills" class="source-pill-group" role="group" aria-label="来源筛选"></div>
+        </div>
+        <div class="filter-drawer-row filter-drawer-row-split">
+          <div class="filter-field">
+            <span id="filter-label-scope" class="filter-group-label">场景</span>
+            <div id="usage-scope-group" class="seg-group" role="group" aria-label="工作场景">
+              <button type="button" class="seg-item active" data-usage-scope="all">全部</button>
+              <button type="button" class="seg-item" data-usage-scope="coding">研发仓库</button>
+              <button type="button" class="seg-item" data-usage-scope="bot">自动化 Bot</button>
+            </div>
+          </div>
+          <div class="filter-field filter-field-model">
+            <label id="filter-label-model" class="filter-group-label" for="usage-model-search">模型</label>
+            <input type="search" id="usage-model-search" placeholder="过滤模型…" aria-label="搜索模型" class="gh-input search-input">
+          </div>
+        </div>
+      </div>
     </div>
     <div id="usage-error-box" class="gh-flash flash-err hidden" role="alert"></div>
     <div id="source-status" class="page-warning" role="status" hidden></div>

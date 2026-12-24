@@ -129,7 +129,7 @@ orca plugin uninstall eleanore2018.multi-model-usage
 ```
 
 > [!NOTE]
-> 由于本插件运行本地只读 `trusted-worker`（申请 `storage:own`、`settings:own`、`workspace:read` 权限），首次安装时 Orca 会展示完整权限摘要并给出带 `--approve <fingerprint>` 的确认命令。
+> 由于本插件运行本地只读 `trusted-worker`（仅申请 `storage:own`、`settings:own` 两项插件自有权限），首次安装时 Orca 会展示完整权限摘要并给出带 `--approve <fingerprint>` 的确认命令。
 
 ![命令行一键安装演示](./assets/install.zh-CN.gif)
 
@@ -230,7 +230,6 @@ flowchart LR
 | --- | --- | --- | --- |
 | `storage:own` | 插件自有存储 | 保存符合宿主限额的 v3 恢复快照与引导卡已读版本 | 其他插件数据 |
 | `settings:own` | 插件自有设置 | 保存 `language`、各来源开关及可选 `externalDashboardUrl` | 宿主凭证或密钥 |
-| `workspace:read` | 只读工作区元数据 | 关联本机项目路径与 Git 分支，用于按仓库/分支归因消耗 | 修改源码或执行 Git 写操作 |
 | 本机 SQLite 账本 | `~/.local/share/orca-usage-ledger/usage.sqlite` | 持久化历史用量与扫描位点（目录 `0700`、文件 `0600`、校验 UID、拒绝软链） | 对话正文、提示词或任何外网传输 |
 
 ---
@@ -361,7 +360,7 @@ totalTokens = inputTokens + cacheWriteTokens + outputTokens + reasoningTokens
 
 <br />
 
-Orca 的插件安全模型要求在启用任意 `trusted-worker` 插件前，由用户显式确认权限指纹。首次执行 `orca plugin install` 时终端会打印 3 项只读/自有权限（`storage:own`、`settings:own`、`workspace:read`）及确认命令，按提示执行一次（或在图形界面点击 **Approve & Install**）即可完成启用。
+Orca 的插件安全模型要求在启用任意 `trusted-worker` 插件前，由用户显式确认权限指纹。首次执行 `orca plugin install` 时终端会打印 2 项自有权限（`storage:own`、`settings:own`）及确认命令，按提示执行一次（或在图形界面点击 **Approve & Install**）即可完成启用。
 
 </details>
 

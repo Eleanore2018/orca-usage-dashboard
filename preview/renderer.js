@@ -160,7 +160,7 @@
           esc(labels.sources[src] || src) + "</button>";
       });
       if (missingNames.length) {
-        pillsHtml += '<span class="muted" title="' + esc(t("noDataSourcesTitle", { names: missingNames.join(t("listSep")) })) + '">' + esc(t("noDataSourcesCount", { count: missingNames.length })) + "</span>";
+        pillsHtml += '<span class="source-missing-hint muted" title="' + esc(t("noDataSourcesTitle", { names: missingNames.join(t("listSep")) })) + '">' + esc(t("noDataSourcesCount", { count: missingNames.length })) + "</span>";
       }
       pillsWrap.innerHTML = pillsHtml;
     }
@@ -1289,6 +1289,41 @@
           }
         }
 
+        loadUsage(false);
+        return;
+      }
+
+      const removeSrc = btn.getAttribute("data-usage-remove-source");
+      if (removeSrc) {
+        state.usage.sources = state.usage.sources.filter((s) => s !== removeSrc);
+        loadUsage(false);
+        return;
+      }
+
+      if (btn.getAttribute("data-usage-remove-scope")) {
+        state.usage.scope = "all";
+        loadUsage(false);
+        return;
+      }
+
+      if (btn.getAttribute("data-usage-remove-model")) {
+        clearTimeout(state.usage.searchTimer);
+        state.usage.searchTimer = null;
+        state.usage.modelQuery = "";
+        const searchEl = document.getElementById("usage-model-search");
+        if (searchEl) searchEl.value = "";
+        loadUsage(false);
+        return;
+      }
+
+      if (btn.getAttribute("data-usage-clear-filters")) {
+        clearTimeout(state.usage.searchTimer);
+        state.usage.searchTimer = null;
+        state.usage.scope = "all";
+        state.usage.sources = [];
+        state.usage.modelQuery = "";
+        const searchEl = document.getElementById("usage-model-search");
+        if (searchEl) searchEl.value = "";
         loadUsage(false);
         return;
       }

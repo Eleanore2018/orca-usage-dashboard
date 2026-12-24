@@ -129,7 +129,7 @@ orca plugin uninstall eleanore2018.multi-model-usage
 ```
 
 > [!NOTE]
-> Because this plugin runs a local read-only `trusted-worker` (`storage:own`, `settings:own`, `workspace:read`), Orca prints the exact permission summary and `--approve <fingerprint>` command on first install before enabling it.
+> Because this plugin runs a local read-only `trusted-worker` (`storage:own`, `settings:own`), Orca prints the exact permission summary and `--approve <fingerprint>` command on first install before enabling it.
 
 ![CLI Installation Walkthrough](./assets/install.gif)
 
@@ -230,7 +230,6 @@ flowchart LR
 | --- | --- | --- | --- |
 | `storage:own` | Plugin-private storage | Persist bounded v3 recovery snapshots & dismissed version banner | Other plugins' storage |
 | `settings:own` | Plugin-private settings | Store `language`, per-source toggles, and optional `externalDashboardUrl` | Host secrets or credentials |
-| `workspace:read` | Read-only workspace metadata | Map local repo paths & Git branches for workspace spend attribution | Source code edits or Git writes |
 | Local SQLite Ledger | `~/.local/share/orca-usage-ledger/usage.sqlite` | Retain token/cost history across log rotations (`0700`/`0600`, UID-checked, symlinks rejected) | Prompts, message text, or any outbound network |
 
 ---
@@ -361,7 +360,7 @@ Rates are per **1M tokens** (USD by default, or CNY converted via `usd_rate`), w
 
 <br />
 
-Orca's plugin security model requires explicit user consent before activating any `trusted-worker` plugin. On first install, Orca prints the exact 3 capabilities (`storage:own`, `settings:own`, `workspace:read`) and a fingerprint hash; re-running with `--approve <fingerprint>` (or clicking **Approve & Install** in the UI) enables the plugin.
+Orca's plugin security model requires explicit user consent before activating any `trusted-worker` plugin. On first install, Orca prints the exact 2 capabilities (`storage:own`, `settings:own`) and a fingerprint hash; re-running with `--approve <fingerprint>` (or clicking **Approve & Install** in the UI) enables the plugin.
 
 </details>
 

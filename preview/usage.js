@@ -32,6 +32,15 @@ const I18N_MESSAGES = {
     rangeAll: "全部",
     filter: "筛选",
     filtered: "已筛选",
+    filterHint: " · 来源/场景/模型",
+    filterBtnAria: "筛选：来源、场景、模型",
+    filterBtnActiveAria: "筛选（已选 {count} 项）",
+    filterGroupSource: "来源",
+    filterGroupScope: "场景",
+    filterGroupModel: "模型",
+    activeFiltersAria: "已选筛选条件",
+    removeFilterAria: "移除{label}筛选：{value}",
+    clearFilters: "清空筛选",
     scopeGroupAria: "工作场景",
     scopeAll: "全部",
     scopeCoding: "研发仓库",
@@ -213,6 +222,15 @@ const I18N_MESSAGES = {
     rangeAll: "All",
     filter: "Filters",
     filtered: "Filtered",
+    filterHint: " · Source/Scope/Model",
+    filterBtnAria: "Filters: Source, Scope, Model",
+    filterBtnActiveAria: "Filters ({count} active)",
+    filterGroupSource: "Source",
+    filterGroupScope: "Scope",
+    filterGroupModel: "Model",
+    activeFiltersAria: "Active filters",
+    removeFilterAria: "Remove {label} filter: {value}",
+    clearFilters: "Clear filters",
     scopeGroupAria: "Workspace scope",
     scopeAll: "All",
     scopeCoding: "Coding",
@@ -497,6 +515,12 @@ function applyStaticI18n() {
   setAttr("usage-model-search", "placeholder", "modelSearchPlaceholder");
   setAttr("usage-model-search", "aria-label", "modelSearchAria");
   setAttr("usage-source-pills", "aria-label", "sourceFilterAria");
+  setText("filters-label-base", "filter");
+  setText("filters-label-hint", "filterHint");
+  setText("filter-label-source", "filterGroupSource");
+  setText("filter-label-scope", "filterGroupScope");
+  setText("filter-label-model", "filterGroupModel");
+  setAttr("usage-active-filters", "aria-label", "activeFiltersAria");
   setText("open-web", "openWeb");
   setText("btn-usage-reset", "reset");
 }
@@ -674,7 +698,7 @@ function setActiveLang(nextLang, redraw = true) {
           esc(labels.sources[src] || src) + "</button>";
       });
       if (missingNames.length) {
-        pillsHtml += '<span class="muted" title="' + esc(t("noDataSourcesTitle", { names: missingNames.join(t("listSep")) })) + '">' + esc(t("noDataSourcesCount", { count: missingNames.length })) + "</span>";
+        pillsHtml += '<span class="source-missing-hint muted" title="' + esc(t("noDataSourcesTitle", { names: missingNames.join(t("listSep")) })) + '">' + esc(t("noDataSourcesCount", { count: missingNames.length })) + "</span>";
       }
       pillsWrap.innerHTML = pillsHtml;
     }
@@ -1807,6 +1831,41 @@ function setActiveLang(nextLang, redraw = true) {
         return;
       }
 
+      const removeSrc = btn.getAttribute("data-usage-remove-source");
+      if (removeSrc) {
+        state.usage.sources = state.usage.sources.filter((s) => s !== removeSrc);
+        loadUsage(false);
+        return;
+      }
+
+      if (btn.getAttribute("data-usage-remove-scope")) {
+        state.usage.scope = "all";
+        loadUsage(false);
+        return;
+      }
+
+      if (btn.getAttribute("data-usage-remove-model")) {
+        clearTimeout(state.usage.searchTimer);
+        state.usage.searchTimer = null;
+        state.usage.modelQuery = "";
+        const searchEl = document.getElementById("usage-model-search");
+        if (searchEl) searchEl.value = "";
+        loadUsage(false);
+        return;
+      }
+
+      if (btn.getAttribute("data-usage-clear-filters")) {
+        clearTimeout(state.usage.searchTimer);
+        state.usage.searchTimer = null;
+        state.usage.scope = "all";
+        state.usage.sources = [];
+        state.usage.modelQuery = "";
+        const searchEl = document.getElementById("usage-model-search");
+        if (searchEl) searchEl.value = "";
+        loadUsage(false);
+        return;
+      }
+
       const subView = btn.getAttribute("data-usage-subview");
       if (subView) {
         state.usage.subView = subView;
@@ -2048,6 +2107,8 @@ function renderRequestPage() {
 
 // 侧栏适配层。与展示渲染器协作，只经插件 Worker 取数。
 const filterButton = document.getElementById("filters");
+const filterCountBadge = document.getElementById("filters-count");
+const activeFiltersBar = document.getElementById("usage-active-filters");
 const options = document.getElementById("options");
 const langButton = document.getElementById("btn-usage-lang");
 const refreshButton = document.getElementById("btn-usage-refresh");
@@ -2091,10 +2152,73 @@ function updateUsageTime(data) {
   meta.title = t("scanSharedTitle", { stamp, count: fmtTokens(data.totalCachedEvents) });
 }
 
+/** 同步筛选按钮激活计数与收起态已选条件条（抽屉展开时不重复显示 Chip）。 */
+function syncFilterUi() {
+  const labels = usageLabels();
+  const trimmedModel = u.modelQuery.trim();
+  const scopeLabelMap = { coding: t("scopeCoding"), bot: t("scopeBot") };
+  const chips = [];
+  u.sources.forEach((src) => {
+    chips.push({
+      keyLabel: t("filterGroupSource"),
+      value: labels.sources[src] || src,
+      attr: 'data-usage-remove-source="' + esc(src) + '"',
+      mono: false,
+    });
+  });
+  if (u.scope !== "all") {
+    chips.push({
+      keyLabel: t("filterGroupScope"),
+      value: scopeLabelMap[u.scope] || u.scope,
+      attr: 'data-usage-remove-scope="1"',
+      mono: false,
+    });
+  }
+  if (trimmedModel) {
+    chips.push({
+      keyLabel: t("filterGroupModel"),
+      value: trimmedModel,
+      attr: 'data-usage-remove-model="1"',
+      mono: true,
+    });
+  }
+  const activeCount = chips.length;
+  filterButton.classList.toggle("selected", activeCount > 0);
+  const filterAria = activeCount > 0 ? t("filterBtnActiveAria", { count: activeCount }) : t("filterBtnAria");
+  filterButton.setAttribute("aria-label", filterAria);
+  filterButton.setAttribute("title", filterAria);
+  if (filterCountBadge) {
+    filterCountBadge.textContent = String(activeCount);
+    filterCountBadge.hidden = activeCount === 0;
+  }
+  if (activeFiltersBar) {
+    const showChips = options.hidden && activeCount > 0;
+    activeFiltersBar.hidden = !showChips;
+    if (showChips) {
+      activeFiltersBar.innerHTML =
+        chips.map((c) => {
+          const removeAria = t("removeFilterAria", { label: c.keyLabel, value: c.value });
+          return (
+            '<button type="button" class="filter-chip" ' + c.attr +
+            ' title="' + esc(removeAria) + '" aria-label="' + esc(removeAria) + '">' +
+              '<span class="filter-chip-key">' + esc(c.keyLabel) + "</span>" +
+              '<span class="filter-chip-val' + (c.mono ? " mono" : "") + '">' + esc(c.value) + "</span>" +
+              '<span class="filter-chip-x" aria-hidden="true">×</span>' +
+            "</button>"
+          );
+        }).join("") +
+        '<button type="button" class="filter-chips-clear" data-usage-clear-filters="1">' + esc(t("clearFilters")) + "</button>";
+    } else {
+      activeFiltersBar.innerHTML = "";
+    }
+  }
+}
+
 /** 重绘时按数据键恢复键盘位置，避免后台刷新把焦点移出列表。 */
 function renderUsageBody() {
   syncPager();
   const active = document.activeElement;
+  const wasChip = active?.matches?.(".filter-chip,.filter-chips-clear");
   const key = active?.matches("button, tr.clickable") ? JSON.stringify(active.dataset) : null;
   const body = document.getElementById("usage-body");
   const previous = body.querySelector("[data-usage-back],[data-usage-back-project]");
@@ -2105,15 +2229,14 @@ function renderUsageBody() {
     .map(s => (usageLabels().sources[s.source] || s.source) + " · " +
       (s.errorMessage || (s.state === "read-failed" ? t("srcReadFailed") : t("srcAggregateOnly")))).join("　");
   status.hidden = !status.textContent;
-  const filtered = u.scope !== "all" || u.sources.length || u.modelQuery;
-  filterButton.textContent = filtered ? t("filtered") : t("filter");
-  filterButton.classList.toggle("selected", !!filtered);
+  syncFilterUi();
   document.querySelectorAll(".seg-item,.source-pill,.chart-mode-btn,.subtab-btn").forEach(btn => {
     btn.setAttribute("aria-pressed", String(btn.classList.contains("active")));
   });
   if (key && !active.isConnected) {
     const controls = [...document.querySelectorAll("button, tr.clickable")];
     const target = controls.find(el => JSON.stringify(el.dataset) === key) ||
+      (wasChip && (activeFiltersBar?.querySelector(".filter-chip") || filterButton)) ||
       body.querySelector("[data-usage-back],[data-usage-back-project]") ||
       (previous && body.querySelector(".subtab-btn.active"));
     target?.focus({ preventScroll: true });
@@ -2256,11 +2379,13 @@ function toggleLanguage() {
 
 langButton?.addEventListener("click", toggleLanguage);
 applyStaticI18n();
+syncFilterUi();
 void syncLanguageFromSettings();
 void initWhatsNew();
 filterButton.addEventListener("click", () => {
   options.hidden = !options.hidden;
   filterButton.setAttribute("aria-expanded", String(!options.hidden));
+  syncFilterUi();
 });
 document.addEventListener("keydown", event => {
   const row = event.target.closest("tr.clickable");
