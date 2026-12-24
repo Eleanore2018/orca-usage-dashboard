@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to **Multi-Model Usage Dashboard** are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [0.2.0] — 2026-12-24
+
+### Added
+- **Bilingual English & 简体中文 UI (`preview/i18n.js`)**: Automatically follows Orca's UI locale (`window.orca.locale`) by default (`auto`), with a one-click `EN / 中文` switcher in the sidebar header and a `language` plugin setting (`auto` / `en` / `zh-CN`).
+- **Live Localized Status Bar & Commands**: Bottom status bar text and tooltip (`Today … tokens` / `今日 … tokens`) update immediately when language changes, with zero extra permissions and zero redundant storage writes.
+- **Dedicated Bilingual Visual Assets**: Separate English (`assets/{cover.png,demo.gif,install.gif,install-gui.gif,install-dev.gif}`) and Simplified Chinese (`assets/*.zh-CN.{png,gif}`) covers, 20 FPS walkthroughs, and install demos synced to `v0.2.0`.
+- **i18n Test Coverage**: Expanded unit test suite to 207 passing tests covering panel locale detection, header toggle, settings sync, and worker status bar localization.
+
+### Changed
+- **Internationalized Manifest (`orca-plugin.json`)**: Updated plugin display name, commands, and setting titles to clean English for Orca Community Plugins marketplace discoverability.
+- **First-Run Release Card**: Updated onboarding card to highlight `v0.2.0` bilingual capabilities.
+
+---
+
+## [0.1.0] — 2026-12-24
+
+### Added
+- **Six Read-Only Local Agent Sources**: Antigravity, Claude Code, Codex, OpenCode, Gemini CLI, and pi, each toggleable in plugin settings.
+- **Interactive Orca Sidebar Panel & Status Bar**: Model-first and workspace-first analytics, Git branch breakdown, 24h intraday trend, multi-day trend, model/workspace drill-down, and frozen paginated request logs.
+- **Exact Token Accounting & Honest 4-Tier Pricing**: Unified `totalTokens = inputTokens + cacheWriteTokens + outputTokens + reasoningTokens` invariant (never double-counting cached input), upstream reported cost preservation, local `pricing.json` (USD/CNY), CC Switch read-only fallback, and built-in public model family prices.
+- **Private Local SQLite Ledger & Bounded Recovery Snapshots**: Transactional history retention in `~/.local/share/orca-usage-ledger/usage.sqlite` (`0700`/`0600`) with host-bounded v3 recovery snapshots and optional local Unix Domain Socket IPC (`src/usage-link.ts`).
+- **Zero Runtime Dependencies**: Pure Node.js (`>=22.18.0`, built-in `node:sqlite` and native TypeScript execution) with cross-platform CI (`macOS`, `Linux`, `Windows`).
+
+[0.2.0]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.0
+[0.1.0]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.1.0
