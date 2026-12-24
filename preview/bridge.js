@@ -1,0 +1,190 @@
+// 侧栏适配层。与展示渲染器协作，只经插件 Worker 取数。
+const filterButton = document.getElementById("filters");
+const options = document.getElementById("options");
+const refreshButton = document.getElementById("btn-usage-refresh");
+const external = document.getElementById("open-web");
+const u = state.usage;
+let pending = false;
+let refreshing = false;
+let externalUrl = null;
+
+function syncExternalButton(rawUrl) {
+  const next = typeof rawUrl === "string" && /^https?:\/\//i.test(rawUrl.trim()) ? rawUrl.trim() : null;
+  externalUrl = next;
+  if (external) external.hidden = !next;
+}
+
+/** 日期图刻度稀疏排列。相邻峰值与当前小时过近时只显示峰值。 */
+function tickFits(i, count, width, selected, current, peak, daily) {
+  const gap = Math.ceil(count * (daily ? 38 : 19) / width);
+  if (daily) {
+    if (i === selected) return true;
+    const step = count <= 10 ? 1 : count <= 18 ? 2 : Math.ceil(count / 8);
+    return (selected < 0 || Math.abs(i - selected) >= gap) &&
+      (i === count - 1 || (count - 1 - i >= gap && i % (step * Math.ceil(gap / step)) === 0));
+  }
+  return i === peak || peak < 0 || Math.abs(i - peak) >= gap;
+}
+
+/** 仅展示已提交批次时间，失败时沿用旧时间。 */
+function updateUsageTime(data) {
+  const stamp = fmtTimeMs(data.lastSuccessfulRefreshMs, true);
+  const meta = document.getElementById("usage-scan-meta");
+  meta.textContent = "共享 · " + stamp.slice(-8);
+  meta.title = "Orca 共享 · " + stamp + " · " + fmtTokens(data.totalCachedEvents) + " 条";
+}
+
+/** 重绘时按数据键恢复键盘位置，避免后台刷新把焦点移出列表。 */
+function renderUsageBody() {
+  syncPager();
+  const active = document.activeElement;
+  const key = active?.matches("button, tr.clickable") ? JSON.stringify(active.dataset) : null;
+  const body = document.getElementById("usage-body");
+  const previous = body.querySelector("[data-usage-back],[data-usage-back-project]");
+  drawWebView();
+  const statuses = u.data?.dashboard.sourceStatuses || [];
+  const status = document.getElementById("source-status");
+  status.textContent = statuses.filter(s => s.state === "read-failed" || s.errorMessage || s.state === "aggregate-only")
+    .map(s => (usageLabels().sources[s.source] || s.source) + " · " +
+      (s.errorMessage || (s.state === "read-failed" ? "读取失败" : "仅汇总"))).join("　");
+  status.hidden = !status.textContent;
+  const filtered = u.scope !== "all" || u.sources.length || u.modelQuery;
+  filterButton.textContent = filtered ? "已筛选" : "筛选";
+  filterButton.classList.toggle("selected", !!filtered);
+  document.querySelectorAll(".seg-item,.source-pill,.chart-mode-btn,.subtab-btn").forEach(btn => {
+    btn.setAttribute("aria-pressed", String(btn.classList.contains("active")));
+  });
+  if (key && !active.isConnected) {
+    const controls = [...document.querySelectorAll("button, tr.clickable")];
+    const target = controls.find(el => JSON.stringify(el.dataset) === key) ||
+      body.querySelector("[data-usage-back],[data-usage-back-project]") ||
+      (previous && body.querySelector(".subtab-btn.active"));
+    target?.focus({ preventScroll: true });
+  }
+}
+
+/** 筛选可取代旧查询。刷新在途时合并更新通知，不回放手动刷新。 */
+async function loadUsage(force, silent = false) {
+  if (force && refreshing) return;
+  if (silent && (u.loading || refreshing || u.searchTimer)) {
+    pending = true;
+    return;
+  }
+  const seq = ++u.reqSeq;
+  u.loading = true;
+  if (!force && !silent) pager = null;
+  if (force) {
+    refreshing = true;
+    refreshButton.textContent = "刷新中";
+    refreshButton.setAttribute("aria-disabled", "true");
+  }
+  if (!u.data) renderUsageBody();
+  try {
+    const data = await window.orca.plugin.request("getInsightsPreview", {
+      action: force ? "refresh" : "query",
+      ...pageInput(), summaryOnly: true,
+    });
+    if (seq !== u.reqSeq) return;
+    // 批次版本只反映来源变化。即使没有新增记录，滚动范围也会在本地零点平移。
+    const unchanged = silent && !u.error && u.data && data.revision === u.data.revision &&
+      new Date(data.dashboard.generatedAt).toDateString() === new Date(u.data.dashboard.generatedAt).toDateString() &&
+      data.refreshError === u.data.refreshError && data.hourlyView?.date === u.data.hourlyView?.date &&
+      data.hourlyView?.currentHour === u.data.hourlyView?.currentHour;
+    u.data = data;
+    u.error = null;
+    syncExternalButton(data.externalDashboardUrl);
+    if (!data.modelDetail) u.detailModel = null;
+    if (!data.projectDetail) u.detailProject = null;
+    u.loading = false;
+    // 更新在途时切到明细，syncPager 会等待查询落定；版本未变化也必须启动首页。
+    if (unchanged && (pager || !showingRequests())) updateUsageTime(data);
+    else renderUsageBody();
+  } catch (error) {
+    if (seq !== u.reqSeq) return;
+    u.error = String(error?.message || "").includes("缩小") ? "数据量较大，请缩小筛选范围" : "暂时无法读取数据，请重试";
+    // 新筛选请求失败时不把上一个筛选结果放在新标签下。
+    if (!silent && !force) {
+      u.data = null;
+      const meta = document.getElementById("usage-scan-meta");
+      meta.textContent = "未加载";
+      meta.removeAttribute("title");
+    }
+    u.loading = false;
+    renderUsageBody();
+  } finally {
+    if (seq === u.reqSeq) u.loading = false;
+    if (force) {
+      refreshing = false;
+      refreshButton.textContent = "刷新";
+      refreshButton.removeAttribute("aria-disabled");
+    }
+    if (pending && !u.loading && !refreshing && !u.searchTimer) {
+      pending = false;
+      void loadUsage(false, true);
+    }
+  }
+}
+
+bindUsage();
+// 仅在配置了有效 http/https 外部控制台地址时显示按钮；点击不传递筛选或会话数据。
+let opening = false;
+external?.addEventListener("click", async () => {
+  if (opening || !externalUrl) return;
+  opening = true;
+  const notice = document.getElementById("web-notice");
+  const url = externalUrl;
+  notice.textContent = "";
+  try {
+    const result = await window.orca.shell.openExternal(url);
+    if (!result.opened) notice.textContent = result.reason === "cancelled" ? "已取消打开网页" : "请在浏览器打开 " + url;
+  } catch {
+    notice.textContent = "请在浏览器打开 " + url;
+  } finally {
+    notice.hidden = !notice.textContent;
+    opening = false;
+  }
+});
+filterButton.addEventListener("click", () => {
+  options.hidden = !options.hidden;
+  filterButton.setAttribute("aria-expanded", String(!options.hidden));
+});
+document.addEventListener("keydown", event => {
+  const row = event.target.closest("tr.clickable");
+  if (row && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    row.click();
+  } else if (event.key === "Escape" && !options.hidden) {
+    filterButton.click();
+    filterButton.focus();
+  }
+});
+// 外层宽度变化后必须在绘制前调整 SVG 坐标，直接缩放宽屏画布会让侧栏刻度无法阅读。
+let lastWidth = document.documentElement.clientWidth;
+window.addEventListener("resize", () => {
+  const width = document.documentElement.clientWidth;
+  if (lastWidth === width) return;
+  lastWidth = width;
+  if (u.data) renderUsageBody();
+});
+/** Worker 无新记录时不广播整点。按本地钟表重新对齐，只查当前分时视图，不发起扫描。 */
+function scheduleHour() {
+  const now = new Date(Date.now());
+  const elapsed = (now.getMinutes() * 60 + now.getSeconds()) * 1000 + now.getMilliseconds();
+  u.timer = setTimeout(() => {
+    scheduleHour();
+    if (u.data?.hourlyView?.isToday) void loadUsage(false, true);
+  }, 3600000 - elapsed);
+}
+
+// 隐藏时 Orca 默认销毁 HTML 面板，重开会从同一 Worker 获取最新视图。
+scheduleHour();
+const subscription = window.orca?.plugin?.on("dashboard.updated", () => loadUsage(false, true));
+window.addEventListener("pagehide", () => {
+  pager = null;
+  u.reqSeq++;
+  pending = false;
+  clearTimeout(u.timer);
+  clearTimeout(u.searchTimer);
+  subscription?.dispose();
+}, { once: true });
+void loadUsage(false);

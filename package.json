@@ -1,0 +1,26 @@
+{
+  "name": "multi-model-usage",
+  "version": "0.1.0",
+  "description": "Local-first multi-model token usage dashboard plugin for Orca across Antigravity, Claude Code, Codex, OpenCode, Gemini CLI, and pi.",
+  "license": "MIT",
+  "author": "multi-model-usage contributors",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "keywords": [
+    "orca",
+    "orca-plugin",
+    "token-usage",
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "opencode",
+    "gemini-cli",
+    "antigravity"
+  ],
+  "scripts": {
+    "build:preview": "node preview/build.mjs",
+    "test": "node --test 'tests/**/*.test.ts'"
+  }
+}

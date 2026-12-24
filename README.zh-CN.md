@@ -1,0 +1,129 @@
+# 多模型用量看板（`multi-model-usage`）
+
+[English](./README.md) | 简体中文
+
+面向 [Orca](https://orca.so) 的**本地优先、只读**多模型 Token 用量看板插件。通过 HTML 侧栏（`preview/index.html`）与独立 trusted worker（`src/worker.ts`）汇总本机六类 AI Agent 的 Token 消耗与费用参考。
+
+所有来源文件与数据库均以**只读方式**打开，不上传、不写回任何来源文件，不采集对话正文。
+
+## 核心能力
+
+- **六类本机来源**：Antigravity、Claude Code、Codex、OpenCode、Gemini CLI、pi，支持在插件设置中逐项开关。
+- **模型优先与工作区下钻**：支持按模型、来源、工作区（含 Git 分支分布）、今日/单日 24 小时分时趋势、多日趋势与冻结分页请求明细查看。
+- **统一 Token 恒等式**：
+  `totalTokens = inputTokens + cacheWriteTokens + outputTokens + reasoningTokens`
+  其中 `inputTokens` 已含 `cachedInputTokens`（缓存读取只计一次，绝不二次累加）。
+- **严谨计价口径**：优先保留来源上报费用；缺失时依次按本机自定义 `pricing.json`、可选 CC Switch `model_pricing`、内置公开模型族价格估算。无匹配规则的事件保持 `null`（未计价），绝不虚构金额。
+- **本地 SQLite 账本与有界快照**：明细与扫描进度保存在 `~/.local/share/orca-usage-ledger/usage.sqlite`（目录 `0700`、文件 `0600`），日志轮转后仍可追溯历史；插件 storage 仅保存符合宿主限额的有界恢复快照（v3）。
+- **零第三方运行时依赖**：基于 Node.js（`>=22.18.0`，内置 `node:sqlite` 与原生 TypeScript 执行）。
+
+## 六类来源（全部只读）
+
+| 来源 | 读取位置 | 说明 |
+| --- | --- | --- |
+| **Antigravity** | `~/.gemini/{antigravity,antigravity-cli}/brain` 与 Orca `agy-sessions/*/brain` 转录 JSONL、`conversation_summaries.db` | 明细优先；仅总量时降级为低置信度汇总 |
+| **Claude Code** | `~/.claude/projects/**/*.jsonl` 与 Orca `orca-claude-usage.json` | 流式分片按字段取最大值合并；日汇总仅补明细未覆盖的（日期+模型） |
+| **Codex** | `~/.codex/sessions` 与 Orca `codex-runtime-home` 会话 | 64 KiB 分块逐行读取，支持超过 64 MiB 的大日志；按累计 total 去重并合并镜像副本 |
+| **OpenCode** | `~/.local/share/opencode/opencode.db`（支持 `XDG_DATA_HOME`）与 Orca `orca-opencode-usage.json` | 按 `session_message` → `message` 优先级只读探测；DB 缺失或无事件时退回快照 |
+| **Gemini CLI** | `~/.gemini/tmp/*/chats/*.json` | `tokens.input` 已含 cached；`thoughts` 单列为 `reasoning` |
+| **pi** | `~/.pi/agent/sessions/**/*.jsonl` | 兼容 camelCase / snake_case；仅 total 时降置信度 |
+
+## 快速开始
+
+环境要求：**Orca**（`>=1.4.248`）与 **Node.js**（`>=22.18.0`）。
+
+```bash
+# 1. 校验插件清单
+orca plugin validate .
+
+# 2. 作为开发插件加载（首次按提示使用 --approve <fingerprint> 批准）
+orca plugin dev load .
+
+# 3. 打开侧栏面板
+orca plugin open local.multi-model-usage --panel multi-model-usage
+```
+
+也可通过命令面板执行「打开多模型用量看板」（`multi-model-usage.open`）、「刷新多模型用量」（`multi-model-usage.refresh`），或点击状态栏入口。
+
+## 配置说明
+
+### 插件设置（`orca-plugin.json`）
+
+- `sources.<source>.enabled`（`boolean`，默认 `true`）：分别启停 `antigravity`、`claude`、`codex`、`opencode`、`gemini`、`pi`。
+- `externalDashboardUrl`（`string`，默认 `""`）：可选外部网页控制台地址（仅接受 `http://` / `https://`）；留空时侧栏隐藏「完整洞察 ↗」按钮。
+
+### 可选本地配置（`~/.config/multi-model-usage/config.json`）
+
+如需对接外部本机控制台、追加自定义报价文件或配置 OpenCode 路由覆盖日志，可在本机创建该文件（可通过环境变量 `ORCA_USAGE_CONFIG` 覆盖路径；Windows 默认位于 `%APPDATA%\multi-model-usage\config.json`）：
+
+```json
+{
+  "externalDashboardUrl": "http://127.0.0.1:3000/#usage",
+  "pricingFiles": [
+    "~/path/to/custom-prices.json"
+  ],
+  "opencode": {
+    "routingLogPath": "~/path/to/bot_routing_usage.jsonl",
+    "routingConfigPath": "~/path/to/bot_routing.json"
+  }
+}
+```
+
+### 自定义模型价格（`~/.config/multi-model-usage/pricing.json`）
+
+计价优先级（从高到低）：
+1. 来源原生上报费用（`reported`）
+2. 本地自定义价格（`~/.config/multi-model-usage/pricing.json` 与 `config.json` 中的 `pricingFiles`）
+3. 本机 CC Switch `model_pricing` 表（`~/.cc-switch/cc-switch.db`，只读，如存在）
+4. 内置公开模型族价格表（`src/pricing.ts`）
+
+`~/.config/multi-model-usage/pricing.json` 示例（单位：每百万 Token，支持 USD 或按 `usd_rate` 折算 CNY，支持可选 `aliases`）：
+
+```json
+{
+  "aliases": {
+    "my-model-alias": "my-custom-model"
+  },
+  "prices": {
+    "my-custom-model": {
+      "input": 2.5,
+      "cached": 0.25,
+      "cacheWrite": 3.0,
+      "output": 10.0
+    },
+    "my-cny-model": {
+      "currency": "CNY",
+      "usd_rate": 7.0,
+      "input": 7.0,
+      "cache_read": 0.7,
+      "cache_write": 7.0,
+      "output": 21.0
+    }
+  }
+}
+```
+
+## 本地扩展接口说明
+
+- **本机 Unix 套接字共享（`src/usage-link.ts`）**：macOS / Linux 下运行中的 Worker 会在当前用户私有目录 `~/.cache/orca-usage-v1/`（`0700`，校验 UID，不监听 TCP 端口）建立临时 Unix socket，允许本机外部工具直接复用 Worker 内存中的已提交全量视图，避免重复扫描。
+- **分支到需求对账（`requirementLinks`）**：`buildInsights` 支持可选传入精确关联 `requirementLinks: Array<{ reqId, projectPath, gitBranch }>`，按「独占 / 共享重叠 / 未归属」三桶做全量对账，不按标题相似度猜测归属。
+
+## 开发与测试
+
+侧栏前端代码（`preview/renderer.js`、`preview/pagination.js`、`preview/bridge.js`）已在仓库内完全自包含，修改后执行打包脚本即可更新 `preview/usage.js`：
+
+```bash
+# 重新打包侧栏脚本
+npm run build:preview
+
+# 运行 Node 单测（聚合 / 来源 / Worker / 协议 / 预览）
+npm test
+
+# 运行 Orca 插件集成测试与清单校验（需已安装 Orca CLI）
+orca plugin test .
+orca plugin validate .
+```
+
+## 许可证
+
+[MIT](./LICENSE) © 2026 multi-model-usage contributors

@@ -1,0 +1,46 @@
+<!-- 本机用量洞察，使用插件内的静态资源。 -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>多模型用量看板</title>
+  <link rel="stylesheet" href="./usage.css">
+  <link rel="stylesheet" href="./sidebar.css">
+  <script defer src="./usage.js"></script>
+</head>
+<body>
+  <header>
+    <h1><svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" fill="none"><rect width="20" height="20" rx="5" fill="#0969da"/><path d="M5 14V10M10 14V5M15 14V8" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>用量洞察</h1>
+    <span id="usage-scan-meta" class="mono muted">连接中…</span>
+    <button id="btn-usage-refresh" class="btn btn-default btn-sm">刷新</button>
+  </header>
+  <main id="panel-usage" class="tab-panel">
+    <div class="usage-toolbar">
+      <div class="seg-group" role="group" aria-label="时间范围">
+        <button class="seg-item active" data-usage-range="today">今天</button>
+        <button class="seg-item" data-usage-range="week">本周</button>
+        <button class="seg-item" data-usage-range="7d">近 7 天</button>
+        <button class="seg-item" data-usage-range="30d">近 30 天</button>
+        <button class="seg-item" data-usage-range="all">全部</button>
+      </div>
+      <button id="filters" class="btn btn-default btn-sm" aria-controls="options" aria-expanded="false">筛选</button>
+      <div id="options" hidden>
+        <div class="seg-group" role="group" aria-label="工作场景">
+          <button class="seg-item active" data-usage-scope="all">全部</button>
+          <button class="seg-item" data-usage-scope="coding">研发仓库</button>
+          <button class="seg-item" data-usage-scope="bot">自动化 Bot</button>
+        </div>
+        <input type="search" id="usage-model-search" placeholder="过滤模型…" aria-label="搜索模型" class="gh-input search-input">
+        <div id="usage-source-pills" class="source-pill-group" role="group" aria-label="来源筛选"></div>
+        <button id="open-web" class="btn btn-ghost btn-sm" hidden>完整洞察 ↗</button>
+      </div>
+      <button id="btn-usage-reset" class="btn btn-ghost btn-sm hidden">重置</button>
+    </div>
+    <div id="usage-error-box" class="gh-flash flash-err hidden" role="alert"></div>
+    <div id="source-status" class="page-warning" role="status" hidden></div>
+    <div id="web-notice" role="status" hidden></div>
+    <div id="usage-body" class="usage-stack"><div class="gh-box skeleton-box">正在读取本机用量…</div></div>
+  </main>
+</body>
+</html>
