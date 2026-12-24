@@ -1738,3 +1738,25 @@ test('status bar localizes by language setting and hostLocale cache and updates 
   assert.equal(core.getLanguage(), 'en')
   assert.equal(statusBarCalls.at(-1)?.text, 'Today 100 tokens')
 })
+
+test('resolveOpenPluginKeys and orcaCliCandidates resolve installed, forked, and local dev keys', async () => {
+  const { resolveOpenPluginKeys, orcaCliCandidates } = await import('../src/worker.ts')
+
+  // Installed from GitHub under Orca plugins dir
+  const installedKeys = resolveOpenPluginKeys('file:///Users/demo/Library/Application%20Support/orca/plugins/eleanore2018.multi-model-usage/src/worker.ts')
+  assert.equal(installedKeys[0], 'eleanore2018.multi-model-usage')
+  assert.ok(installedKeys.includes('local.multi-model-usage'))
+
+  // Installed from a third-party fork publisher
+  const forkKeys = resolveOpenPluginKeys('file:///Users/demo/Library/Application%20Support/orca/plugins/acme-org.multi-model-usage/src/worker.ts')
+  assert.equal(forkKeys[0], 'acme-org.multi-model-usage')
+  assert.equal(forkKeys[1], 'eleanore2018.multi-model-usage')
+
+  // Local development checkout falls back to known keys without duplicating
+  const devKeys = resolveOpenPluginKeys('file:///Users/demo/work/orca-usage-dashboard/src/worker.ts')
+  assert.deepEqual(devKeys, ['eleanore2018.multi-model-usage', 'local.multi-model-usage', 'multi-model-usage'])
+
+  // CLI candidates prioritize ORCA_CLI_COMMAND and macOS app bundle path ahead of homebrew
+  const macBins = orcaCliCandidates({ ORCA_CLI_COMMAND: '/custom/orca' }, 'darwin', '/usr/bin/node')
+  assert.deepEqual(macBins, ['/custom/orca', '/Applications/Orca.app/Contents/Resources/bin/orca', '/opt/homebrew/bin/orca', 'orca'])
+})

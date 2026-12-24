@@ -112,7 +112,7 @@ main { padding:12px; }
   .trend-legend { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 4px; }
   .legend-item { font-size:10.5px; padding:0; }
   .trend-box > .gh-box-header { position:relative; }
-  .trend-legend > span { position:absolute; right:113px; top:12px; }
+  .trend-box > .gh-box-header:not(:has(.label-ok)) .trend-legend > span { position:absolute; right:113px; top:12px; }
   .trend-box .box-head-left > .muted { display:none; }
   .hourly-meta .muted { font-size:11px; }
   .subtab-bar + .muted { display:none; }
@@ -144,7 +144,7 @@ main { padding:12px; }
   .hourly-meta > .muted.mono { font-size:10.5px; }
 }
 @media (max-width:350px) {
-  .trend-legend > span { position:static; }
+  .trend-box > .gh-box-header:not(:has(.label-ok)) .trend-legend > span { position:static; }
   #usage-scan-meta { font-size:10px; }
   header { padding:9px; gap:4px; }
   .subtab-btn { padding:4px 2px; }

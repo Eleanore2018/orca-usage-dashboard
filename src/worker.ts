@@ -32,6 +32,7 @@ import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
 import type { Disposable, JsonValue, OrcaWorkerApi } from 'orca/worker'
 import {
@@ -1529,23 +1530,69 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
   return { requestRefresh, refreshResponse, getDashboard, getRequestPage, getSnapshot, getLanguage: () => currentLanguage, insights, dispose }
 }
 
-/** 打开面板命令的 CLI 候选：与本机 Orca 安装形态对齐；仅用于 `orca plugin open`，不触碰用户数据。 */
-function orcaCliCandidates(): string[] {
-  const out = ['orca']
-  if (process.platform === 'win32') {
-    out.unshift(path.join(path.dirname(process.execPath), 'resources', 'bin', 'orca.exe'))
-  } else if (process.platform === 'darwin') {
-    out.unshift('/Applications/Orca.app/Contents/Resources/bin/orca')
-    out.unshift('/opt/homebrew/bin/orca')
+const OPEN_PLUGIN_KEY_PATTERN = /^[a-z0-9][a-z0-9._-]*\.multi-model-usage$/i
+const DEFAULT_OPEN_PLUGIN_KEYS = ['eleanore2018.multi-model-usage', 'local.multi-model-usage', 'multi-model-usage'] as const
+
+/** 打开面板命令的 CLI 候选：优先沿用宿主注入的 ORCA_CLI_COMMAND，再按平台顺序探测本机 Orca 安装路径。 */
+export function orcaCliCandidates(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+  execPath: string = process.execPath
+): string[] {
+  const out: string[] = []
+  const envBin = typeof env.ORCA_CLI_COMMAND === 'string' ? env.ORCA_CLI_COMMAND.trim() : ''
+  if (envBin) out.push(envBin)
+  if (platform === 'win32') {
+    out.push(path.join(path.dirname(execPath), 'resources', 'bin', 'orca.exe'), 'orca')
+  } else if (platform === 'darwin') {
+    out.push('/Applications/Orca.app/Contents/Resources/bin/orca', '/opt/homebrew/bin/orca', 'orca')
   } else {
-    out.unshift('/usr/local/bin/orca')
+    out.push('/usr/local/bin/orca', 'orca-ide', 'orca')
   }
+  return [...new Set(out)]
+}
+
+/** 推导当前运行实例的插件 Key：优先从插件安装目录（如 .../plugins/<publisher>.multi-model-usage/src/worker.ts）提取，兼容正式安装、社区 Fork 与本地开发加载。 */
+export function resolveOpenPluginKeys(moduleUrl: string = import.meta.url): string[] {
+  const out: string[] = []
+  try {
+    const filePath = moduleUrl.startsWith('file:') ? fileURLToPath(moduleUrl) : moduleUrl
+    const segments = path.dirname(filePath).split(/[\\/]+/).filter(Boolean)
+    for (let i = segments.length - 1; i >= 0; i -= 1) {
+      if (OPEN_PLUGIN_KEY_PATTERN.test(segments[i])) {
+        out.push(segments[i])
+        break
+      }
+    }
+  } catch {
+    // 非法 URL 时静默退回静态候选列表
+  }
+  out.push(...DEFAULT_OPEN_PLUGIN_KEYS)
   return [...new Set(out)]
 }
 
 function runOrcaCli(bin: string, args: string[]): Promise<boolean> {
   return new Promise((resolve) => {
     execFile(bin, args, { timeout: OPEN_COMMAND_TIMEOUT_MS }, (error) => resolve(!error))
+  })
+}
+
+function discoverPanelPluginKey(bin: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    execFile(bin, ['plugin', 'list', '--json'], { timeout: OPEN_COMMAND_TIMEOUT_MS }, (error, stdout) => {
+      if (error || !stdout) return resolve(null)
+      try {
+        const parsed = JSON.parse(stdout) as { result?: { plugins?: Array<{ pluginKey?: string; status?: string; panels?: Array<{ id?: string }> }> } }
+        const plugins = parsed?.result?.plugins
+        if (!Array.isArray(plugins)) return resolve(null)
+        const match =
+          plugins.find((p) => p?.status === 'running' && Array.isArray(p.panels) && p.panels.some((panel) => panel?.id === PANEL_ID)) ??
+          plugins.find((p) => Array.isArray(p.panels) && p.panels.some((panel) => panel?.id === PANEL_ID))
+        resolve(typeof match?.pluginKey === 'string' && match.pluginKey.trim() ? match.pluginKey.trim() : null)
+      } catch {
+        resolve(null)
+      }
+    })
   })
 }
 
@@ -1576,6 +1623,7 @@ export function registerDashboard(orca: OrcaWorkerApi, linkHome?: string): void 
   releaseActive()
   const core = createDashboardWorker(orca)
   activeCore = core
+  let cachedOpenTarget: { bin: string; key: string } | null = null
 
   activeRegistrations = [
     // 正式面板按需分页。保留预览期的请求名和旧调用的首批 50 条明细，兼容重载中的旧页面。
@@ -1598,9 +1646,23 @@ export function registerDashboard(orca: OrcaWorkerApi, linkHome?: string): void 
       return formatStatusBarCopy(lang, answer.dashboard.summary.totalTokens).text
     }),
     orca.commands.register('multi-model-usage.open', async () => {
-      for (const bin of orcaCliCandidates()) {
-        for (const key of ['local.multi-model-usage', 'multi-model-usage']) {
-          if (await runOrcaCli(bin, ['plugin', 'open', key, '--panel', PANEL_ID])) return
+      if (cachedOpenTarget && (await runOrcaCli(cachedOpenTarget.bin, ['plugin', 'open', cachedOpenTarget.key, '--panel', PANEL_ID]))) {
+        return
+      }
+      cachedOpenTarget = null
+      const bins = orcaCliCandidates()
+      const keys = resolveOpenPluginKeys()
+      for (const bin of bins) {
+        for (const key of keys) {
+          if (await runOrcaCli(bin, ['plugin', 'open', key, '--panel', PANEL_ID])) {
+            cachedOpenTarget = { bin, key }
+            return
+          }
+        }
+        const discovered = await discoverPanelPluginKey(bin)
+        if (discovered && !keys.includes(discovered) && (await runOrcaCli(bin, ['plugin', 'open', discovered, '--panel', PANEL_ID]))) {
+          cachedOpenTarget = { bin, key: discovered }
+          return
         }
       }
       orca.log('open command: no Orca CLI could show the panel')
