@@ -29,6 +29,7 @@
 //    activate 保存全部 handler/command Disposable，重复 activate 或 deactivate 先释放旧注册项。
 // 内存态 liveEvents / lastSnapshot / refreshing / pendingRefresh 是运行时权威；存储快照用于跨重启恢复。
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import os from 'node:os'
 import path from 'node:path'
@@ -52,8 +53,10 @@ import {
   type DashboardSummary,
   type InsightsResponse,
   type ModelDetail,
+  type PluginUpdateResult,
   type SourceState,
   type SourceStatus,
+  type UpdateAvailability,
   type UsageDashboard,
   type UsageEvent,
   type UsageFilter,
@@ -72,9 +75,174 @@ const SNAPSHOT_CHUNK_PREFIX = 'dashboard.snapshot.v1.chunk.'
 const SETTINGS_KEY = 'dashboard.settings.v1'
 const HOST_LOCALE_KEY = 'ui.hostLocale'
 const LANGUAGE_SETTING_KEY = 'language'
+const CHECK_UPDATES_SETTING_KEY = 'checkUpdates'
 const SNAPSHOT_VERSION = 3
+const GITHUB_LATEST_RELEASE_URL = 'https://api.github.com/repos/Eleanore2018/orca-usage-dashboard/releases/latest'
+const GITHUB_RELEASES_PREFIX = 'https://github.com/Eleanore2018/orca-usage-dashboard/releases/'
+const DEFAULT_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
+const DEFAULT_UPDATE_CHECK_TIMEOUT_MS = 5_000
+const UPDATE_CLI_TIMEOUT_MS = 60_000
+
+export interface CliExecResult {
+  exitCode: number | null
+  stdout: string
+  stderr: string
+  notFound?: boolean
+  timedOut?: boolean
+}
+
+/** 可注入的只传参 CLI 执行器（绝不经 shell 拼接，防止命令注入；测试可替换）。 */
+export type OrcaCliRunner = (bin: string, args: string[], timeoutMs: number) => Promise<CliExecResult>
+
+const defaultCliRunner: OrcaCliRunner = (bin, args, timeoutMs) =>
+  new Promise((resolve) => {
+    execFile(bin, args, { timeout: timeoutMs, maxBuffer: 2 * 1024 * 1024 }, (error, stdout, stderr) => {
+      if (!error) {
+        return resolve({ exitCode: 0, stdout: String(stdout ?? ''), stderr: String(stderr ?? '') })
+      }
+      const err = error as NodeJS.ErrnoException & { code?: string | number; killed?: boolean; signal?: string }
+      const notFound = err.code === 'ENOENT'
+      const timedOut = Boolean(err.killed && err.signal)
+      const exitCode = typeof err.code === 'number' ? err.code : null
+      resolve({ exitCode, stdout: String(stdout ?? ''), stderr: String(stderr ?? ''), notFound, timedOut })
+    })
+  })
+
+function tryParseJsonObject(raw: string): Record<string, unknown> | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  try {
+    const parsed = JSON.parse(trimmed)
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
+
+/** 从 `orca plugin update --json` 返回体或文本中提取官方给出的 `--approve` 命令。 */
+function extractApproveCommand(pluginKey: string, parsed: Record<string, unknown> | null, rawText: string): string {
+  const fallback = `orca plugin update ${pluginKey}`
+  const cmdRegex = /orca\s+plugin\s+update\s+[^\n"'`]+--approve\s+[^\s"'`,;)]+/
+  const candidates: string[] = []
+  if (parsed) {
+    const err = parsed.error && typeof parsed.error === 'object' ? (parsed.error as Record<string, unknown>) : null
+    if (typeof err?.message === 'string') candidates.push(err.message)
+    const data = err?.data && typeof err.data === 'object' ? (err.data as Record<string, unknown>) : null
+    if (typeof data?.approveCommand === 'string') candidates.push(data.approveCommand)
+    if (typeof data?.command === 'string') candidates.push(data.command)
+    if (Array.isArray(data?.nextSteps)) {
+      for (const step of data.nextSteps) {
+        if (typeof step === 'string') candidates.push(step)
+      }
+    }
+    const fingerprint =
+      (typeof data?.fingerprint === 'string' && data.fingerprint.trim()) ||
+      (typeof data?.approvalFingerprint === 'string' && data.approvalFingerprint.trim()) ||
+      (typeof data?.consentFingerprint === 'string' && data.consentFingerprint.trim()) ||
+      ''
+    if (fingerprint) {
+      return `orca plugin update ${pluginKey} --approve ${fingerprint}`
+    }
+  }
+  candidates.push(rawText)
+  for (const text of candidates) {
+    const match = cmdRegex.exec(text)
+    if (match) return match[0].trim()
+  }
+  return fallback
+}
 
 export type UiLanguage = 'zh-CN' | 'en'
+
+export interface ParsedSemver {
+  major: number
+  minor: number
+  patch: number
+  prerelease: string | null
+  normalized: string
+}
+
+/** 解析 SemVer（支持可选前导 v/V 及预发布/构建后缀）；非法版本返回 null。 */
+export function parseSemver(raw: unknown): ParsedSemver | null {
+  if (typeof raw !== 'string') return null
+  const trimmed = raw.trim().replace(/^[vV]/, '')
+  const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(trimmed)
+  if (!match) return null
+  const major = Number(match[1])
+  const minor = Number(match[2])
+  const patch = Number(match[3])
+  const prerelease = match[4] ?? null
+  return { major, minor, patch, prerelease, normalized: prerelease ? `${major}.${minor}.${patch}-${prerelease}` : `${major}.${minor}.${patch}` }
+}
+
+/** SemVer 比较：a > b 返回 1，相等返回 0，a < b 返回 -1，任一非法返回 null。 */
+export function compareSemver(aRaw: string, bRaw: string): number | null {
+  const a = parseSemver(aRaw)
+  const b = parseSemver(bRaw)
+  if (!a || !b) return null
+  for (const [x, y] of [[a.major, b.major], [a.minor, b.minor], [a.patch, b.patch]] as const) {
+    if (x !== y) return x > y ? 1 : -1
+  }
+  if (a.prerelease === b.prerelease) return 0
+  if (a.prerelease === null) return 1
+  if (b.prerelease === null) return -1
+  const aParts = a.prerelease.split('.')
+  const bParts = b.prerelease.split('.')
+  for (let i = 0; i < Math.max(aParts.length, bParts.length); i += 1) {
+    const ap = aParts[i]
+    const bp = bParts[i]
+    if (ap === undefined) return -1
+    if (bp === undefined) return 1
+    if (ap === bp) continue
+    const aNum = /^\d+$/.test(ap)
+    const bNum = /^\d+$/.test(bp)
+    if (aNum && bNum) return Number(ap) > Number(bp) ? 1 : -1
+    if (aNum !== bNum) return aNum ? -1 : 1
+    return ap > bp ? 1 : -1
+  }
+  return 0
+}
+
+/** 仅当 candidate 为合法稳定版（无预发布后缀）且严格高于 current 时返回 true。 */
+export function isNewerStableVersion(current: string, candidate: string): boolean {
+  const parsedCandidate = parseSemver(candidate)
+  if (!parsedCandidate || parsedCandidate.prerelease !== null) return false
+  const cmp = compareSemver(candidate, current)
+  return cmp !== null && cmp > 0
+}
+
+let cachedManifestVersion: string | null = null
+
+/** 从插件清单读取当前版本号（仅读一次并缓存，异常时回退 0.0.0）。 */
+export function resolvePluginManifestVersion(): string {
+  if (cachedManifestVersion !== null) return cachedManifestVersion
+  try {
+    const raw = readFileSync(new URL('../orca-plugin.json', import.meta.url), 'utf8')
+    const parsed = JSON.parse(raw) as { version?: unknown }
+    if (typeof parsed?.version === 'string' && parseSemver(parsed.version)) {
+      cachedManifestVersion = parsed.version.trim().replace(/^[vV]/, '')
+      return cachedManifestVersion
+    }
+  } catch {
+    // ignore manifest read errors
+  }
+  cachedManifestVersion = '0.0.0'
+  return cachedManifestVersion
+}
+
+function sanitizeReleaseUrl(rawUrl: unknown, latestVersion: string): string {
+  const fallback = `${GITHUB_RELEASES_PREFIX}tag/v${latestVersion}`
+  const safe = sanitizeExternalUrl(rawUrl)
+  if (!safe || !safe.startsWith(GITHUB_RELEASES_PREFIX)) return fallback
+  return safe
+}
+
+export type UpdateReleaseFetcher = (
+  url: string,
+  init: { headers: Record<string, string>; signal: AbortSignal }
+) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>
+
+const defaultReleaseFetcher: UpdateReleaseFetcher = (url, init) => fetch(url, init)
 
 export function normalizeUiLanguage(raw: unknown): UiLanguage | null {
   if (typeof raw !== 'string') return null
@@ -99,12 +267,28 @@ function detectSystemLanguage(): UiLanguage {
   return 'en'
 }
 
-function formatStatusBarCopy(lang: UiLanguage, totalTokens: number): { text: string; tooltip: string } {
+function formatStatusBarCopy(
+  lang: UiLanguage,
+  totalTokens: number,
+  updateAvailable: UpdateAvailability | null = null
+): { text: string; tooltip: string } {
   const count = fmtTokens(totalTokens)
   if (lang === 'zh-CN') {
+    if (updateAvailable) {
+      return {
+        text: `今日 ${count} tokens · ↑`,
+        tooltip: `多模型用量看板：今天的 Token 总数 · 发现新版本 v${updateAvailable.latestVersion}（当前 v${updateAvailable.currentVersion}，点击查看更新）`
+      }
+    }
     return {
       text: `今日 ${count} tokens`,
       tooltip: '多模型用量看板：今天的 Token 总数（点击查看）'
+    }
+  }
+  if (updateAvailable) {
+    return {
+      text: `Today ${count} tokens · ↑`,
+      tooltip: `Multi-Model Usage Dashboard: Today's token total · Update available: v${updateAvailable.latestVersion} (current v${updateAvailable.currentVersion}, click to view)`
     }
   }
   return {
@@ -150,6 +334,17 @@ export interface DashboardWorkerDeps {
   /** 0 表示不启动轮询（测试用）。 */
   pollIntervalMs?: number
   pendingRefreshDelayMs?: number
+  /** 可选更新检查的只读 HTTP 拉取器（测试注入，生产默认全局 fetch；仅在 checkUpdates=true 时调用）。 */
+  fetchRelease?: UpdateReleaseFetcher
+  /** 当前插件版本号覆盖（测试用；生产默认读取 orca-plugin.json）。 */
+  currentVersion?: string
+  /** 可选更新检查周期（毫秒，默认 6 小时；0 表示不启后台周期定时器）。 */
+  updateCheckIntervalMs?: number
+  /** 单次更新检查超时（毫秒，默认 5000ms）。 */
+  updateCheckTimeoutMs?: number
+  /** 一键更新调用本机 `orca plugin update` 的 CLI 执行器与候选列表（测试注入）。 */
+  cliRunner?: OrcaCliRunner
+  cliCandidates?: string[]
 }
 
 /** 单个聚合维度的有界化元数据：kept 为保留行数（按用量排序的头部），total 为截断前总行数，
@@ -228,6 +423,9 @@ export interface DashboardWorkerCore {
   getRequestPage(input: RequestPageInput, panelId?: string): Promise<RequestPage>
   getSnapshot(): UsageDashboard
   getLanguage(): UiLanguage
+  getUpdateAvailable(): UpdateAvailability | null
+  checkForUpdates(force?: boolean): Promise<UpdateAvailability | null>
+  runPluginUpdate(): Promise<PluginUpdateResult>
   dispose(): void
 }
 
@@ -999,6 +1197,12 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
   const now = deps.now ?? Date.now
   const pollIntervalMs = deps.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS
   const pendingDelayMs = deps.pendingRefreshDelayMs ?? DEFAULT_PENDING_REFRESH_DELAY_MS
+  const fetchRelease = deps.fetchRelease ?? defaultReleaseFetcher
+  const currentVersion = (deps.currentVersion ?? resolvePluginManifestVersion()).trim().replace(/^[vV]/, '')
+  const updateCheckIntervalMs = deps.updateCheckIntervalMs ?? DEFAULT_UPDATE_CHECK_INTERVAL_MS
+  const updateCheckTimeoutMs = deps.updateCheckTimeoutMs ?? DEFAULT_UPDATE_CHECK_TIMEOUT_MS
+  const cliRunner = deps.cliRunner ?? defaultCliRunner
+  const cliCandidates = deps.cliCandidates ?? null
 
   // 1. 内存权威态：lastState 只在成功替换后更新；restorePromise 保证存储恢复只执行一次且并发安全。
   //    liveEvents 非 null = 本进程已完成全量扫描；null = 恢复期，视图由有界快照合成（degraded）。
@@ -1026,6 +1230,13 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
   let lastBarSignature: string | null = null
   let currentLanguage: UiLanguage = detectSystemLanguage()
   let cachedHostLocale: UiLanguage | null = null
+  let checkUpdatesEnabled = false
+  let updateAvailable: UpdateAvailability | null = null
+  let lastUpdateCheckMs: number | null = null
+  let updateCheckInFlight: Promise<UpdateAvailability | null> | null = null
+  let updateRunInFlight: Promise<PluginUpdateResult> | null = null
+  let activeUpdateAbort: AbortController | null = null
+  let updatePollTimer: ReturnType<typeof setInterval> | null = null
   const workerListeners: Disposable[] = []
   /** 当前正式快照的事件块 generation 与块数；内联快照为 null/0。用于残留块清理与旧块回收。 */
   let chunkedGeneration: number | null = null
@@ -1062,6 +1273,152 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
     return resolved
   }
 
+  function stopUpdatePolling(): void {
+    if (updatePollTimer !== null) {
+      clearInterval(updatePollTimer)
+      updatePollTimer = null
+    }
+  }
+
+  function abortActiveUpdateCheck(): void {
+    if (activeUpdateAbort) {
+      activeUpdateAbort.abort()
+      activeUpdateAbort = null
+    }
+  }
+
+  function ensureUpdatePolling(): void {
+    if (disposed || !checkUpdatesEnabled || updateCheckIntervalMs <= 0 || updatePollTimer !== null) return
+    updatePollTimer = setInterval(() => {
+      if (disposed || !checkUpdatesEnabled) return
+      void checkForUpdates(false)
+    }, updateCheckIntervalMs)
+  }
+
+  /**
+   * 可选 GitHub Latest Release 检查（默认关闭）：
+   * 1. 仅在 checkUpdates=true 时发送匿名 GET，不携带任何本机路径/用量数据。
+   * 2. 受 6 小时节流与并发去重保护，5 秒超时静默失败，绝不阻塞主扫描或状态栏。
+   * 3. 发现更稳的新版或关闭开关后同步更新状态栏并通知已打开侧栏。
+   */
+  async function checkForUpdates(force = false): Promise<UpdateAvailability | null> {
+    if (disposed || !checkUpdatesEnabled) return null
+    if (updateCheckInFlight) return updateCheckInFlight
+    const startedAt = now()
+    if (!force && lastUpdateCheckMs !== null && updateCheckIntervalMs > 0 && startedAt - lastUpdateCheckMs < updateCheckIntervalMs) {
+      return updateAvailable
+    }
+    const run = (async (): Promise<UpdateAvailability | null> => {
+      const controller = new AbortController()
+      activeUpdateAbort = controller
+      let timeoutHandle: ReturnType<typeof setTimeout> | null = null
+      let onAbort: (() => void) | null = null
+      try {
+        const abortPromise = new Promise<never>((_resolve, reject) => {
+          onAbort = () => reject(new Error('update check aborted'))
+          controller.signal.addEventListener('abort', onAbort, { once: true })
+        })
+        abortPromise.catch(() => undefined)
+        timeoutHandle = setTimeout(() => controller.abort(), updateCheckTimeoutMs)
+        const response = await Promise.race([
+          fetchRelease(GITHUB_LATEST_RELEASE_URL, {
+            headers: {
+              Accept: 'application/vnd.github+json',
+              'User-Agent': `multi-model-usage/${currentVersion}`
+            },
+            signal: controller.signal
+          }),
+          abortPromise
+        ])
+        if (disposed || !checkUpdatesEnabled) return null
+        lastUpdateCheckMs = now()
+        if (!response || !response.ok) {
+          orca.log(`update check skipped: HTTP ${response?.status ?? 'unknown'}`)
+          return updateAvailable
+        }
+        const payload = (await Promise.race([response.json(), abortPromise])) as Record<string, unknown> | null
+        if (disposed || !checkUpdatesEnabled) return null
+        if (!payload || typeof payload !== 'object') return updateAvailable
+        if (payload.draft === true || payload.prerelease === true) return updateAvailable
+        const rawTag = typeof payload.tag_name === 'string' ? payload.tag_name.trim() : ''
+        const parsedLatest = parseSemver(rawTag)
+        if (!parsedLatest) return updateAvailable
+
+        const next: UpdateAvailability | null = isNewerStableVersion(currentVersion, parsedLatest.normalized)
+          ? {
+              currentVersion,
+              latestVersion: parsedLatest.normalized,
+              releaseUrl: sanitizeReleaseUrl(payload.html_url, parsedLatest.normalized),
+              updateCommand: `orca plugin update ${resolveOpenPluginKeys()[0]}`,
+              publishedAt: typeof payload.published_at === 'string' && payload.published_at.trim() ? payload.published_at.trim() : null,
+              checkedAtMs: now()
+            }
+          : null
+
+        const changed =
+          (updateAvailable?.latestVersion ?? null) !== (next?.latestVersion ?? null) ||
+          (updateAvailable?.releaseUrl ?? null) !== (next?.releaseUrl ?? null)
+        updateAvailable = next
+        if (changed && !disposed && lastState) {
+          notifyViews(lastState.snapshot)
+        }
+        return updateAvailable
+      } catch (error) {
+        if (!disposed) {
+          lastUpdateCheckMs = now()
+          orca.log(`update check failed silently: ${stableErrorMessage(error)}`)
+        }
+        return updateAvailable
+      } finally {
+        if (timeoutHandle !== null) clearTimeout(timeoutHandle)
+        if (onAbort) controller.signal.removeEventListener('abort', onAbort)
+        if (activeUpdateAbort === controller) activeUpdateAbort = null
+      }
+    })()
+    updateCheckInFlight = run
+    try {
+      return await run
+    } finally {
+      if (updateCheckInFlight === run) updateCheckInFlight = null
+    }
+  }
+
+  function applyCheckUpdatesSetting(enabled: boolean, triggerBackgroundCheck = true): void {
+    const previousEnabled = checkUpdatesEnabled
+    checkUpdatesEnabled = enabled
+    if (!enabled) {
+      stopUpdatePolling()
+      abortActiveUpdateCheck()
+      lastUpdateCheckMs = null
+      if (updateAvailable !== null) {
+        updateAvailable = null
+        if (!disposed && lastState) {
+          notifyViews(lastState.snapshot)
+        }
+      }
+      return
+    }
+    ensureUpdatePolling()
+    const dueForRecheck =
+      lastUpdateCheckMs === null ||
+      (updateCheckIntervalMs > 0 && now() - lastUpdateCheckMs >= updateCheckIntervalMs)
+    if (triggerBackgroundCheck && (!previousEnabled || dueForRecheck)) {
+      void checkForUpdates(false)
+    }
+  }
+
+  async function syncCheckUpdatesSetting(triggerBackgroundCheck = true): Promise<boolean> {
+    let enabled = false
+    try {
+      const values = (await orca.settings.get()) as Record<string, unknown>
+      enabled = values[CHECK_UPDATES_SETTING_KEY] === true
+    } catch {
+      enabled = false
+    }
+    applyCheckUpdatesSetting(enabled, triggerBackgroundCheck)
+    return enabled
+  }
+
   async function readSettings(): Promise<Partial<Record<AgentSource, boolean>>> {
     let values: Record<string, unknown> = {}
     try {
@@ -1070,6 +1427,7 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
       values = {}
     }
     currentLanguage = resolveLanguageFromSetting(values[LANGUAGE_SETTING_KEY])
+    applyCheckUpdatesSetting(values[CHECK_UPDATES_SETTING_KEY] === true, true)
     const enabled: Partial<Record<AgentSource, boolean>> = {}
     for (const source of ALL_SOURCES) {
       const value = values[`sources.${source}.enabled`]
@@ -1106,6 +1464,7 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
         }
         await sweepOrphanChunks()
         await refreshLanguage(false, true)
+        await syncCheckUpdatesSetting(true)
       })()
     }
     return restorePromise
@@ -1143,7 +1502,8 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
   }
 
   function snapshotResponse(filter: UsageFilter, detailModel?: string, summaryOnly = false): DashboardResponse {
-    return buildResponse(lastState, filter, detailModel, now(), { refreshing, refreshError }, summaryOnly)
+    const response = buildResponse(lastState, filter, detailModel, now(), { refreshing, refreshError }, summaryOnly)
+    return updateAvailable ? { ...response, updateAvailable } : response
   }
 
   /** 无论是提交新批次还是本地日期切换，均使已打开的相对日期视图重新取数。 */
@@ -1161,7 +1521,7 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
     try {
       if (!orca.host.has('statusBar.update')) return
       const todayDashboard = buildResponse(lastState, { ...defaultFilter(), range: 'today' }, undefined, now(), { refreshing, refreshError }, true).dashboard
-      const { text, tooltip } = formatStatusBarCopy(currentLanguage, todayDashboard.summary.totalTokens)
+      const { text, tooltip } = formatStatusBarCopy(currentLanguage, todayDashboard.summary.totalTokens, updateAvailable)
       const signature = `${text}\0${tooltip}`
       if (signature === lastBarSignature) return
       lastBarSignature = signature
@@ -1439,7 +1799,7 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
       revision, lastRefreshMs: lastState.snapshot.savedAtMs, scanMs
     }, request, homeDir, now(), refreshError ? '本次扫描失败' : null, summaryOnly)
     const externalDashboardUrl = await readExternalDashboardUrl()
-    return { ...result, enabledSources: { ...committedSources }, externalDashboardUrl }
+    return { ...result, enabledSources: { ...committedSources }, externalDashboardUrl, updateAvailable }
   }
 
   async function getDashboard(filterPartial?: Partial<UsageFilter>, detailModel?: string, summaryOnly = false): Promise<DashboardResponse> {
@@ -1491,6 +1851,9 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
       clearInterval(pollTimer)
       pollTimer = null
     }
+    stopUpdatePolling()
+    abortActiveUpdateCheck()
+    updateAvailable = null
     for (const listener of workerListeners.splice(0)) {
       try {
         listener.dispose()
@@ -1505,6 +1868,9 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
       orca.settings.onDidChange((change) => {
         if (!change || change.key === LANGUAGE_SETTING_KEY) {
           void refreshLanguage(true)
+        }
+        if (!change || change.key === CHECK_UPDATES_SETTING_KEY) {
+          void syncCheckUpdatesSetting(true)
         }
       })
     )
@@ -1527,7 +1893,130 @@ export function createDashboardWorker(orca: OrcaWorkerApi, deps: DashboardWorker
     }, pollIntervalMs)
   }
 
-  return { requestRefresh, refreshResponse, getDashboard, getRequestPage, getSnapshot, getLanguage: () => currentLanguage, insights, dispose }
+  /**
+   * 面板点击「立即更新」入口：仅响应用户显式点击，调用官方 `orca plugin update <key> --json`。
+   * - 权限未扩张时直接升级生效并清空更新提示；
+   * - dev load 本地模式直接提示在仓库拉取重载；
+   * - 权限扩张（exit 3 / approval_required）时返回官方 `--approve` 命令供用户确认，绝不绕过审批门禁。
+   */
+  async function runPluginUpdate(): Promise<PluginUpdateResult> {
+    if (updateRunInFlight) return updateRunInFlight
+    const run = (async (): Promise<PluginUpdateResult> => {
+      const fallbackKey = resolveOpenPluginKeys()[0]
+      const fallbackCmd = `orca plugin update ${fallbackKey}`
+      const bins = cliCandidates ?? orcaCliCandidates()
+      let resolvedBin: string | null = null
+      let matchedPlugin: { pluginKey?: string; isDev?: boolean; status?: string; panels?: Array<{ id?: string }> } | null = null
+
+      // 1. 探测可用 Orca CLI 并通过 `plugin list --json` 识别当前实例是否为 dev load 及准确 pluginKey。
+      for (const bin of bins) {
+        const listRes = await cliRunner(bin, ['plugin', 'list', '--json'], OPEN_COMMAND_TIMEOUT_MS)
+        if (listRes.notFound) continue
+        resolvedBin = bin
+        if (listRes.exitCode === 0) {
+          const parsedList = tryParseJsonObject(listRes.stdout)
+          const resultObj = parsedList?.result && typeof parsedList.result === 'object' ? (parsedList.result as Record<string, unknown>) : null
+          const plugins = Array.isArray(resultObj?.plugins)
+            ? (resultObj.plugins as Array<{ pluginKey?: string; isDev?: boolean; status?: string; panels?: Array<{ id?: string }> }>)
+            : []
+          matchedPlugin =
+            plugins.find((p) => p?.status === 'running' && Array.isArray(p.panels) && p.panels.some((panel) => panel?.id === PANEL_ID)) ??
+            plugins.find((p) => Array.isArray(p.panels) && p.panels.some((panel) => panel?.id === PANEL_ID)) ??
+            null
+        }
+        break
+      }
+
+      if (!resolvedBin) {
+        return {
+          status: 'cli-not-found',
+          command: fallbackCmd,
+          message: 'Orca CLI not found on this machine.'
+        }
+      }
+
+      const targetKey =
+        typeof matchedPlugin?.pluginKey === 'string' && OPEN_PLUGIN_KEY_PATTERN.test(matchedPlugin.pluginKey.trim())
+          ? matchedPlugin.pluginKey.trim()
+          : fallbackKey
+
+      if (matchedPlugin?.isDev === true || targetKey.startsWith('local.')) {
+        return {
+          status: 'dev-mode',
+          command: 'git pull && orca plugin dev reload .',
+          message: 'Loaded as a local development plugin; update via git pull and dev reload.'
+        }
+      }
+
+      const targetCmd = `orca plugin update ${targetKey}`
+
+      // 2. 调用官方 `orca plugin update <key> --json`；不拼 shell，严格遵循 Orca 审批边界。
+      const updateRes = await cliRunner(resolvedBin, ['plugin', 'update', targetKey, '--json'], UPDATE_CLI_TIMEOUT_MS)
+      const combinedText = `${updateRes.stdout}\n${updateRes.stderr}`
+      const parsed = tryParseJsonObject(updateRes.stdout) ?? tryParseJsonObject(updateRes.stderr)
+      const errObj = parsed?.error && typeof parsed.error === 'object' ? (parsed.error as Record<string, unknown>) : null
+      const errCode = typeof errObj?.code === 'string' ? errObj.code : ''
+
+      if (updateRes.exitCode === 0 || parsed?.ok === true) {
+        const resultObj = parsed?.result && typeof parsed.result === 'object' ? (parsed.result as Record<string, unknown>) : null
+        const pluginObj = resultObj?.plugin && typeof resultObj.plugin === 'object' ? (resultObj.plugin as Record<string, unknown>) : null
+        const updatedVersion =
+          (typeof resultObj?.version === 'string' && resultObj.version.trim()) ||
+          (typeof pluginObj?.version === 'string' && pluginObj.version.trim()) ||
+          updateAvailable?.latestVersion ||
+          undefined
+        updateAvailable = null
+        if (!disposed && lastState) {
+          notifyViews(lastState.snapshot)
+        }
+        return {
+          status: 'updated',
+          updatedVersion,
+          message: updatedVersion ? `Updated to v${updatedVersion}.` : 'Plugin updated.'
+        }
+      }
+
+      if (updateRes.exitCode === 3 || errCode === 'approval_required' || errCode === 'approval_stale') {
+        const approveCmd = extractApproveCommand(targetKey, parsed, combinedText)
+        return {
+          status: 'approval-required',
+          command: approveCmd,
+          message: typeof errObj?.message === 'string' ? errObj.message.slice(0, 180) : 'Permission approval required.'
+        }
+      }
+
+      const rawErr =
+        (typeof errObj?.message === 'string' && errObj.message.trim()) ||
+        (updateRes.timedOut ? 'Update timed out.' : updateRes.stderr.trim() || updateRes.stdout.trim() || 'Update failed.')
+      orca.log(`plugin update failed (${targetKey}): ${rawErr.slice(0, 180)}`)
+      return {
+        status: 'failed',
+        command: targetCmd,
+        message: rawErr.slice(0, 180)
+      }
+    })()
+
+    updateRunInFlight = run
+    try {
+      return await run
+    } finally {
+      if (updateRunInFlight === run) updateRunInFlight = null
+    }
+  }
+
+  return {
+    requestRefresh,
+    refreshResponse,
+    getDashboard,
+    getRequestPage,
+    getSnapshot,
+    getLanguage: () => currentLanguage,
+    getUpdateAvailable: () => updateAvailable,
+    checkForUpdates,
+    runPluginUpdate,
+    insights,
+    dispose
+  }
 }
 
 const OPEN_PLUGIN_KEY_PATTERN = /^[a-z0-9][a-z0-9._-]*\.multi-model-usage$/i
@@ -1637,6 +2126,7 @@ export function registerDashboard(orca: OrcaWorkerApi, linkHome?: string): void 
     orca.panels.handle('getDashboard', async (input) => core.getDashboard(input?.filter, input?.detailModel, input?.summaryOnly === true)),
     orca.panels.handle('getRequestPage', (input, ctx) => core.getRequestPage(input, ctx.panel.id)),
     orca.panels.handle('refresh', async (input) => core.refreshResponse(input?.filter, input?.detailModel, input?.summaryOnly === true)),
+    orca.panels.handle('runPluginUpdate', () => core.runPluginUpdate()),
     orca.commands.register('multi-model-usage.refresh', async () => {
       const answer = await core.refreshResponse(undefined, undefined, true)
       const lang = core.getLanguage()

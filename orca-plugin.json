@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "multi-model-usage",
   "name": "Multi-Model Usage Dashboard",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "One-click status bar & sidebar analytics for 6 local AI coding agents (Antigravity, Claude Code, Codex, OpenCode, Gemini CLI, pi) — track tokens, adaptive heatmaps, cache hit rate, Git branch spend & estimated cost with EN/中文 UI. 100% local read-only, zero uploads.",
   "author": {
     "name": "Eleanore2018",
@@ -121,6 +121,13 @@
         "description": "Optional http:// or https:// URL for an external web console. Leave empty to hide the Full Insights button.",
         "type": "string",
         "default": ""
+      },
+      {
+        "key": "checkUpdates",
+        "title": "Check for Updates (Optional)",
+        "description": "Periodically check GitHub Releases for newer plugin versions (every 6 hours). Disabled by default to keep zero outbound network requests; when enabled, only sends an anonymous GET request to GitHub's public release endpoint with no usage data.",
+        "type": "boolean",
+        "default": false
       }
     ]
   },

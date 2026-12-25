@@ -17,11 +17,28 @@ const I18N_MESSAGES = {
     langToggleText: "EN",
     langToggleTitle: "切换到 English",
     langToggleAria: "切换界面语言为英文",
-    whatsNewTitle: "多模型用量看板 v0.2.3 更新",
+    updateBannerTitle: "发现新版本 v{latest}",
+    updateBannerCurrent: "当前 v{current}",
+    updateBannerUpdateNow: "立即更新",
+    updateBannerUpdating: "更新中…",
+    updateBannerUpdatedBtn: "已更新 ✓",
+    updateBannerRetry: "重试更新",
+    updateBannerCopy: "复制命令",
+    updateBannerCopied: "已复制 ✓",
+    updateBannerCopyFallback: "请手动复制下方命令",
+    updateBannerNotes: "发行说明 ↗",
+    updateBannerCloseAria: "忽略 v{latest} 更新提醒",
+    updateFeedbackUpdated: "已更新至 v{version}，插件正在重新加载生效…",
+    updateFeedbackReloading: "更新已启动，插件正在重启生效，请稍候片刻…",
+    updateFeedbackApproval: "新版本需要确认新权限，请复制下方命令在终端执行：",
+    updateFeedbackDevMode: "当前为本地开发模式，请在仓库目录拉取并重载：",
+    updateFeedbackCliMissing: "未找到本机 Orca CLI，请复制下方命令手动更新：",
+    updateFeedbackFailed: "自动更新未完成（{detail}），可复制下方命令手动更新：",
+    whatsNewTitle: "多模型用量看板 v0.2.4 更新",
     whatsNewCloseAria: "关闭版本引导",
-    whatsNewItem1: "<strong>全新自适应五档热力图</strong>：按周期自动切换今日 1×24、本周/近7天 每日×24h、近30天柔和月历与全历史 26/53 周贡献墙（支持年份与星期×24h作息视图）。",
-    whatsNewItem2: "<strong>Token / 请求 / 费用三指标切换</strong>：短周期显示合计与峰值摘要，今日与当前时段采用白内环+绿外环高辨识度高亮，点击任意日期下钻 24h 分时。",
-    whatsNewItem3: "<strong>窄侧栏稳态打磨</strong>：380px 窄侧栏顶栏始终单行不换行，指标切换栏固定右对齐不跳动，全只读汇总本机 6 类 Agent（零外传）。",
+    whatsNewItem1: "<strong>可选更新提醒（默认关闭）</strong>：新增 <code>checkUpdates</code> 插件设置项，默认保持零外联；按需开启后由 Worker 每 6 小时静默检查 GitHub Latest Release（不上传任何本机数据）。",
+    whatsNewItem2: "<strong>一键更新与状态栏联动</strong>：发现新版本时，底部状态栏柔和标注 <code>· ↑</code>，侧栏顶部展示可关闭更新条，支持一键立即更新（权限扩张时自动降级展示 <code>--approve</code> 命令复制）与直达发行说明。",
+    whatsNewItem3: "<strong>按版本持久忽略</strong>：关闭更新条仅忽略当前新版（<code>ui.dismissedUpdateVersion</code>），后续再发新版自动恢复提醒；关闭设置开关即刻静音。",
     whatsNewNotes: "查看发行说明 ↗",
     whatsNewDismiss: "知道了",
     rangeGroupAria: "时间范围",
@@ -247,11 +264,28 @@ const I18N_MESSAGES = {
     langToggleText: "中文",
     langToggleTitle: "Switch to 简体中文",
     langToggleAria: "Switch interface language to Chinese",
-    whatsNewTitle: "What's New in v0.2.3",
+    updateBannerTitle: "Update available: v{latest}",
+    updateBannerCurrent: "current v{current}",
+    updateBannerUpdateNow: "Update now",
+    updateBannerUpdating: "Updating…",
+    updateBannerUpdatedBtn: "Updated ✓",
+    updateBannerRetry: "Retry update",
+    updateBannerCopy: "Copy command",
+    updateBannerCopied: "Copied ✓",
+    updateBannerCopyFallback: "Copy command below",
+    updateBannerNotes: "Release Notes ↗",
+    updateBannerCloseAria: "Dismiss v{latest} update notice",
+    updateFeedbackUpdated: "Updated to v{version} — reloading plugin…",
+    updateFeedbackReloading: "Update triggered — plugin is restarting to apply…",
+    updateFeedbackApproval: "This release requires permission approval. Copy and run in terminal:",
+    updateFeedbackDevMode: "Loaded in local dev mode — pull and reload in your repository:",
+    updateFeedbackCliMissing: "Orca CLI was not found. Copy and run the command manually:",
+    updateFeedbackFailed: "Automatic update did not finish ({detail}). Copy and run manually:",
+    whatsNewTitle: "What's New in v0.2.4",
     whatsNewCloseAria: "Close release guide",
-    whatsNewItem1: "<strong>Adaptive 5-Tier Usage Heatmap</strong>: auto-adapts across Today (1×24), Week/7D (daily × 24h), 30D soft monthly calendar, and All-Time 26w/53w GitHub wall with year switcher &amp; Weekday × 24h rhythm view.",
-    whatsNewItem2: "<strong>Tokens / Reqs / Cost Switching</strong>: adds short-range total &amp; peak summaries, high-contrast double-ring today/live highlights, and one-click 24h day drill-down.",
-    whatsNewItem3: "<strong>Rock-Solid Narrow Sidebar</strong>: keeps 380px header single-row and anchors heatmap metric controls to the top-right across all ranges, 100% local read-only.",
+    whatsNewItem1: "<strong>Optional Update Checks (Off by Default)</strong>: adds a <code>checkUpdates</code> setting that stays off by default to preserve zero outbound traffic; when opted in, the worker checks GitHub Latest Release every 6h anonymously.",
+    whatsNewItem2: "<strong>One-Click Update &amp; Status Bar Sync</strong>: adds a subtle <code>· ↑</code> status bar indicator plus a dismissible sidebar banner with one-click update (falling back to <code>--approve</code> command copy when permissions change) and Release Notes.",
+    whatsNewItem3: "<strong>Per-Version Dismiss</strong>: dismissing stores <code>ui.dismissedUpdateVersion</code> so newer future releases still surface, and disabling the toggle hides notices immediately.",
     whatsNewNotes: "Release Notes ↗",
     whatsNewDismiss: "Got it",
     rangeGroupAria: "Time range",
@@ -567,6 +601,9 @@ function applyStaticI18n() {
   if (wn3) wn3.innerHTML = t("whatsNewItem3");
   setText("btn-whats-new-notes", "whatsNewNotes");
   setText("btn-whats-new-dismiss", "whatsNewDismiss");
+  if (typeof renderUpdateBanner === "function") {
+    renderUpdateBanner();
+  }
 
   const rangeMap = {
     today: "rangeToday",
@@ -2920,14 +2957,262 @@ const whatsNewCard = document.getElementById("whats-new-card");
 const whatsNewClose = document.getElementById("btn-whats-new-close");
 const whatsNewDismiss = document.getElementById("btn-whats-new-dismiss");
 const whatsNewNotes = document.getElementById("btn-whats-new-notes");
+const updateBanner = document.getElementById("update-banner");
+const updateBannerBadge = document.getElementById("update-banner-badge");
+const updateBannerTitle = document.getElementById("update-banner-title");
+const updateBannerSub = document.getElementById("update-banner-sub");
+const updateBannerNow = document.getElementById("btn-update-now");
+const updateBannerCopy = document.getElementById("btn-update-copy");
+const updateBannerNotes = document.getElementById("btn-update-notes");
+const updateBannerClose = document.getElementById("btn-update-close");
+const updateBannerFeedback = document.getElementById("update-banner-feedback");
+const updateBannerFeedbackMsg = document.getElementById("update-banner-feedback-msg");
+const updateBannerCmd = document.getElementById("update-banner-cmd");
 const WHATS_NEW_KEY = "ui.whatsNewSeenVersion";
-const WHATS_NEW_VERSION = "0.2.3";
-const WHATS_NEW_URL = "https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.3";
+const WHATS_NEW_VERSION = "0.2.4";
+const WHATS_NEW_URL = "https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.4";
+const DISMISSED_UPDATE_KEY = "ui.dismissedUpdateVersion";
 const u = state.usage;
 let pending = false;
 let refreshing = false;
 let externalUrl = null;
 let whatsNewDismissing = false;
+let currentUpdate = null;
+let dismissedUpdateVersion = null;
+let dismissedUpdateReady = false;
+let copyFeedbackTimer = null;
+let copyFeedbackState = "idle";
+/** phase: idle | updating | updated | reloading | approval-required | dev-mode | cli-not-found | failed */
+let updateAction = { phase: "idle", command: null, detail: "", updatedVersion: "" };
+
+function activeUpdateCommand() {
+  return updateAction.command || currentUpdate?.updateCommand || "";
+}
+
+function updateFeedbackText() {
+  const version = updateAction.updatedVersion || currentUpdate?.latestVersion || "";
+  if (updateAction.phase === "updated") return t("updateFeedbackUpdated", { version });
+  if (updateAction.phase === "reloading") return t("updateFeedbackReloading");
+  if (updateAction.phase === "approval-required") return t("updateFeedbackApproval");
+  if (updateAction.phase === "dev-mode") return t("updateFeedbackDevMode");
+  if (updateAction.phase === "cli-not-found") return t("updateFeedbackCliMissing");
+  if (updateAction.phase === "failed") return t("updateFeedbackFailed", { detail: updateAction.detail || "error" });
+  return "";
+}
+
+function renderUpdateBanner() {
+  if (!updateBanner) return;
+  const info = currentUpdate;
+  const keepSuccessVisible = updateAction.phase === "updated" || updateAction.phase === "reloading";
+  const shouldShow =
+    keepSuccessVisible ||
+    (Boolean(info && info.latestVersion) &&
+      dismissedUpdateReady &&
+      dismissedUpdateVersion !== info.latestVersion);
+  updateBanner.hidden = !shouldShow;
+  if (!shouldShow) return;
+  const displayLatest = info?.latestVersion || updateAction.updatedVersion || "";
+  const displayCurrent = info?.currentVersion || WHATS_NEW_VERSION;
+  if (updateBannerBadge) updateBannerBadge.textContent = "↑ v" + displayLatest;
+  if (updateBannerTitle) updateBannerTitle.textContent = t("updateBannerTitle", { latest: displayLatest });
+  if (updateBannerSub) updateBannerSub.textContent = t("updateBannerCurrent", { current: displayCurrent });
+  if (updateBannerNow) {
+    const busy = updateAction.phase === "updating";
+    const done = keepSuccessVisible;
+    const isFailed = updateAction.phase === "failed";
+    updateBannerNow.textContent = busy
+      ? t("updateBannerUpdating")
+      : done
+        ? t("updateBannerUpdatedBtn")
+        : isFailed
+          ? t("updateBannerRetry")
+          : t("updateBannerUpdateNow");
+    updateBannerNow.disabled = busy || done;
+    if (busy || done) updateBannerNow.setAttribute("aria-disabled", "true");
+    else updateBannerNow.removeAttribute("aria-disabled");
+  }
+  const cmd = activeUpdateCommand();
+  if (updateBannerCopy) {
+    updateBannerCopy.textContent =
+      copyFeedbackState === "copied"
+        ? t("updateBannerCopied")
+        : copyFeedbackState === "fallback"
+          ? t("updateBannerCopyFallback")
+          : t("updateBannerCopy");
+    updateBannerCopy.title = cmd;
+    updateBannerCopy.classList.toggle("is-copied", copyFeedbackState === "copied");
+    updateBannerCopy.hidden = keepSuccessVisible || !cmd;
+  }
+  if (updateBannerNotes) {
+    updateBannerNotes.textContent = t("updateBannerNotes");
+    updateBannerNotes.hidden = !info?.releaseUrl;
+  }
+  if (updateBannerClose) {
+    updateBannerClose.setAttribute("aria-label", t("updateBannerCloseAria", { latest: displayLatest }));
+    updateBannerClose.disabled = updateAction.phase === "updating";
+  }
+  if (updateBannerFeedback) {
+    const msg = updateFeedbackText();
+    const showCmd =
+      Boolean(cmd) &&
+      (copyFeedbackState === "fallback" ||
+        updateAction.phase === "approval-required" ||
+        updateAction.phase === "dev-mode" ||
+        updateAction.phase === "cli-not-found" ||
+        updateAction.phase === "failed");
+    updateBannerFeedback.hidden = !msg && !showCmd;
+    updateBannerFeedback.classList.toggle("is-ok", keepSuccessVisible);
+    updateBannerFeedback.classList.toggle("is-warn", !keepSuccessVisible && Boolean(msg));
+    if (updateBannerFeedbackMsg) {
+      updateBannerFeedbackMsg.textContent = msg;
+      updateBannerFeedbackMsg.hidden = !msg;
+    }
+    if (updateBannerCmd) {
+      updateBannerCmd.textContent = showCmd ? cmd : "";
+      updateBannerCmd.title = showCmd ? cmd : "";
+      updateBannerCmd.hidden = !showCmd;
+    }
+  }
+}
+
+function syncUpdateBanner(nextUpdate) {
+  const normalized =
+    nextUpdate &&
+    typeof nextUpdate === "object" &&
+    typeof nextUpdate.latestVersion === "string" &&
+    nextUpdate.latestVersion.trim()
+      ? nextUpdate
+      : null;
+  if (currentUpdate?.latestVersion !== normalized?.latestVersion) {
+    clearTimeout(copyFeedbackTimer);
+    copyFeedbackTimer = null;
+    copyFeedbackState = "idle";
+    if (updateAction.phase !== "updated" && updateAction.phase !== "reloading") {
+      updateAction = { phase: "idle", command: null, detail: "", updatedVersion: "" };
+    }
+  }
+  currentUpdate = normalized;
+  renderUpdateBanner();
+}
+
+async function initDismissedUpdate() {
+  if (!updateBanner || typeof window.orca?.storage?.get !== "function") {
+    dismissedUpdateReady = true;
+    renderUpdateBanner();
+    return;
+  }
+  try {
+    const saved = await window.orca.storage.get(DISMISSED_UPDATE_KEY);
+    if (dismissedUpdateVersion === null && typeof saved === "string" && saved.trim()) {
+      dismissedUpdateVersion = saved.trim();
+    }
+  } catch {
+    // 存储读取异常时不阻断更新条展示
+  } finally {
+    dismissedUpdateReady = true;
+    renderUpdateBanner();
+  }
+}
+
+function dismissUpdateBanner() {
+  if (updateAction.phase === "updating") return;
+  const version = currentUpdate?.latestVersion || updateAction.updatedVersion;
+  updateAction = { phase: "idle", command: null, detail: "", updatedVersion: "" };
+  if (version && currentUpdate?.latestVersion) {
+    dismissedUpdateVersion = version;
+    dismissedUpdateReady = true;
+    if (typeof window.orca?.storage?.set === "function") {
+      void Promise.resolve(window.orca.storage.set(DISMISSED_UPDATE_KEY, version)).catch(() => {});
+    }
+  }
+  renderUpdateBanner();
+}
+
+async function triggerPluginUpdate() {
+  if (!currentUpdate || updateAction.phase === "updating" || updateAction.phase === "updated") return;
+  if (typeof window.orca?.plugin?.request !== "function") return;
+  const targetVersion = currentUpdate.latestVersion;
+  const defaultCmd = currentUpdate.updateCommand;
+  updateAction = { phase: "updating", command: null, detail: "", updatedVersion: targetVersion };
+  renderUpdateBanner();
+  try {
+    const result = await window.orca.plugin.request("runPluginUpdate");
+    const status = result?.status;
+    if (status === "updated") {
+      updateAction = {
+        phase: "updated",
+        command: null,
+        detail: "",
+        updatedVersion: result.updatedVersion || targetVersion,
+      };
+    } else if (status === "approval-required" || status === "dev-mode" || status === "cli-not-found") {
+      updateAction = {
+        phase: status,
+        command: result.command || defaultCmd,
+        detail: result.message || "",
+        updatedVersion: targetVersion,
+      };
+    } else {
+      updateAction = {
+        phase: "failed",
+        command: result?.command || defaultCmd,
+        detail: result?.message || "unknown error",
+        updatedVersion: targetVersion,
+      };
+    }
+  } catch (error) {
+    const msg = String(error?.message || error || "");
+    // `orca plugin update` 在替换当前插件文件并重启 Worker 时，正在进行的请求通道可能被宿主主动断开。
+    if (/dispos|closed|disconnect|terminat|restart|abort/i.test(msg)) {
+      updateAction = { phase: "reloading", command: null, detail: "", updatedVersion: targetVersion };
+    } else {
+      updateAction = {
+        phase: "failed",
+        command: defaultCmd,
+        detail: msg.slice(0, 120) || "request failed",
+        updatedVersion: targetVersion,
+      };
+    }
+  }
+  renderUpdateBanner();
+}
+
+async function copyUpdateCommand() {
+  const cmd = activeUpdateCommand();
+  if (!cmd) return;
+  let copied = false;
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.clipboard?.writeText === "function") {
+      await navigator.clipboard.writeText(cmd);
+      copied = true;
+    }
+  } catch {
+    copied = false;
+  }
+  if (!copied && typeof document.createElement === "function" && typeof document.body?.appendChild === "function") {
+    try {
+      const textarea = document.createElement("textarea");
+      textarea.value = cmd;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      copied = typeof document.execCommand === "function" && document.execCommand("copy");
+      textarea.remove();
+    } catch {
+      copied = false;
+    }
+  }
+  copyFeedbackState = copied ? "copied" : "fallback";
+  renderUpdateBanner();
+  clearTimeout(copyFeedbackTimer);
+  copyFeedbackTimer = setTimeout(() => {
+    copyFeedbackTimer = null;
+    copyFeedbackState = "idle";
+    renderUpdateBanner();
+  }, 2000);
+}
 
 function syncExternalButton(rawUrl) {
   const next = typeof rawUrl === "string" && /^https?:\/\//i.test(rawUrl.trim()) ? rawUrl.trim() : null;
@@ -3072,10 +3357,12 @@ async function loadUsage(force, silent = false) {
     const unchanged = silent && !u.error && u.data && data.revision === u.data.revision &&
       new Date(data.dashboard.generatedAt).toDateString() === new Date(u.data.dashboard.generatedAt).toDateString() &&
       data.refreshError === u.data.refreshError && data.hourlyView?.date === u.data.hourlyView?.date &&
-      data.hourlyView?.currentHour === u.data.hourlyView?.currentHour;
+      data.hourlyView?.currentHour === u.data.hourlyView?.currentHour &&
+      (data.updateAvailable?.latestVersion || null) === (u.data.updateAvailable?.latestVersion || null);
     u.data = data;
     u.error = null;
     syncExternalButton(data.externalDashboardUrl);
+    syncUpdateBanner(data.updateAvailable || null);
     if (!data.modelDetail) u.detailModel = null;
     if (!data.projectDetail) u.detailProject = null;
     u.loading = false;
@@ -3149,6 +3436,10 @@ function dismissWhatsNew() {
 whatsNewClose?.addEventListener("click", dismissWhatsNew);
 whatsNewDismiss?.addEventListener("click", dismissWhatsNew);
 whatsNewNotes?.addEventListener("click", () => { void openExternalUrl(WHATS_NEW_URL); });
+updateBannerClose?.addEventListener("click", dismissUpdateBanner);
+updateBannerNow?.addEventListener("click", () => { void triggerPluginUpdate(); });
+updateBannerCopy?.addEventListener("click", () => { void copyUpdateCommand(); });
+updateBannerNotes?.addEventListener("click", () => { void openExternalUrl(currentUpdate?.releaseUrl); });
 
 /** 读取插件语言设置并与 Orca 宿主 locale 同步，切换时通知 Worker 更新状态栏。 */
 async function syncLanguageFromSettings() {
@@ -3185,6 +3476,7 @@ applyStaticI18n();
 syncFilterUi();
 void syncLanguageFromSettings();
 void initWhatsNew();
+void initDismissedUpdate();
 filterButton.addEventListener("click", () => {
   options.hidden = !options.hidden;
   filterButton.setAttribute("aria-expanded", String(!options.hidden));
@@ -3232,6 +3524,7 @@ window.addEventListener("pagehide", () => {
   pending = false;
   clearTimeout(u.timer);
   clearTimeout(u.searchTimer);
+  clearTimeout(copyFeedbackTimer);
   subscription?.dispose();
   settingsSub?.dispose();
 }, { once: true });

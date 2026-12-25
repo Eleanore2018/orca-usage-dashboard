@@ -18,16 +18,35 @@
     <button id="btn-usage-refresh" type="button" class="btn btn-default btn-sm">刷新</button>
   </header>
   <main id="panel-usage" class="tab-panel">
+    <section id="update-banner" class="update-banner" role="region" aria-labelledby="update-banner-title" hidden>
+      <div class="update-banner-head">
+        <span id="update-banner-badge" class="update-banner-badge mono">↑ v0.0.0</span>
+        <div class="update-banner-copy">
+          <strong id="update-banner-title" class="update-banner-title">发现新版本</strong>
+          <span id="update-banner-sub" class="update-banner-sub mono"></span>
+        </div>
+        <button id="btn-update-close" type="button" class="whats-new-close" aria-label="忽略此版本更新提醒">×</button>
+      </div>
+      <div class="update-banner-bar">
+        <button id="btn-update-now" type="button" class="btn btn-primary btn-xs">立即更新</button>
+        <button id="btn-update-copy" type="button" class="btn btn-default btn-xs">复制命令</button>
+        <button id="btn-update-notes" type="button" class="btn btn-ghost btn-xs update-banner-notes-btn">发行说明 ↗</button>
+      </div>
+      <div id="update-banner-feedback" class="update-banner-feedback" role="status" hidden>
+        <div id="update-banner-feedback-msg" class="update-banner-feedback-msg"></div>
+        <code id="update-banner-cmd" class="update-banner-cmd mono" hidden></code>
+      </div>
+    </section>
     <section id="whats-new-card" class="whats-new-card" aria-labelledby="whats-new-title" hidden>
       <div class="whats-new-head">
-        <span class="whats-new-badge">v0.2.3</span>
-        <strong id="whats-new-title" class="whats-new-title">多模型用量看板 v0.2.3 更新</strong>
+        <span class="whats-new-badge">v0.2.4</span>
+        <strong id="whats-new-title" class="whats-new-title">多模型用量看板 v0.2.4 更新</strong>
         <button id="btn-whats-new-close" type="button" class="whats-new-close" aria-label="关闭版本引导">×</button>
       </div>
       <ul class="whats-new-list">
-        <li id="whats-new-item-1"><strong>全新自适应五档热力图</strong>：按周期自动切换今日 1×24、本周/近7天 每日×24h、近30天柔和月历与全历史 26/53 周贡献墙（支持年份与星期×24h作息视图）。</li>
-        <li id="whats-new-item-2"><strong>Token / 请求 / 费用三指标切换</strong>：短周期显示合计与峰值摘要，今日与当前时段采用白内环+绿外环高辨识度高亮，点击任意日期下钻 24h 分时。</li>
-        <li id="whats-new-item-3"><strong>窄侧栏稳态打磨</strong>：380px 窄侧栏顶栏始终单行不换行，指标切换栏固定右对齐不跳动，全只读汇总本机 6 类 Agent（零外传）。</li>
+        <li id="whats-new-item-1"><strong>可选更新提醒（默认关闭）</strong>：新增 <code>checkUpdates</code> 插件设置项，默认保持零外联；按需开启后由 Worker 每 6 小时静默检查 GitHub Latest Release（不上传任何本机数据）。</li>
+        <li id="whats-new-item-2"><strong>一键更新与状态栏联动</strong>：发现新版本时，底部状态栏柔和标注 <code>· ↑</code>，侧栏顶部展示可关闭更新条，支持一键立即更新（权限扩张时自动降级展示 <code>--approve</code> 命令复制）与直达发行说明。</li>
+        <li id="whats-new-item-3"><strong>按版本持久忽略</strong>：关闭更新条仅忽略当前新版（<code>ui.dismissedUpdateVersion</code>），后续再发新版自动恢复提醒；关闭设置开关即刻静音。</li>
       </ul>
       <div class="whats-new-actions">
         <button id="btn-whats-new-notes" type="button" class="btn btn-ghost btn-sm">查看发行说明 ↗</button>

@@ -594,10 +594,10 @@ test('fix4: activate saves handler/command disposables and deactivate releases a
   // activate 只注册并启动 3s 轮询，不立即扫描；同步 deactivate 保证不触碰真实来源。
   activate(fake as unknown as OrcaWorkerApi)
   t.after(() => deactivate())
-  assert.deepEqual([...handlers.keys()].sort(), ['getDashboard', 'getInsightsPreview', 'getRequestPage', 'refresh'])
+  assert.deepEqual([...handlers.keys()].sort(), ['getDashboard', 'getInsightsPreview', 'getRequestPage', 'refresh', 'runPluginUpdate'])
   assert.deepEqual([...commands.keys()].sort(), ['multi-model-usage.open', 'multi-model-usage.refresh'])
   deactivate()
-  assert.equal(disposedCount, 6, 'four request handlers and both commands must be disposed')
+  assert.equal(disposedCount, 7, 'five request handlers and both commands must be disposed')
   assert.equal(handlers.size, 0)
   assert.equal(commands.size, 0)
 })
@@ -629,10 +629,10 @@ test('fix4: re-activate releases the previous registrations before creating new 
   }
   activate(fake as unknown as OrcaWorkerApi)
   t.after(() => deactivate())
-  assert.equal(live.length, 6)
+  assert.equal(live.length, 7)
   activate(fake as unknown as OrcaWorkerApi)
-  assert.equal(disposedCount, 6, 'the first activation must be fully released')
-  assert.equal(live.length, 6, 'only the new registrations stay live')
+  assert.equal(disposedCount, 7, 'the first activation must be fully released')
+  assert.equal(live.length, 7, 'only the new registrations stay live')
   deactivate()
   assert.equal(live.length, 0)
 })
@@ -1759,4 +1759,302 @@ test('resolveOpenPluginKeys and orcaCliCandidates resolve installed, forked, and
   // CLI candidates prioritize ORCA_CLI_COMMAND and macOS app bundle path ahead of homebrew
   const macBins = orcaCliCandidates({ ORCA_CLI_COMMAND: '/custom/orca' }, 'darwin', '/usr/bin/node')
   assert.deepEqual(macBins, ['/custom/orca', '/Applications/Orca.app/Contents/Resources/bin/orca', '/opt/homebrew/bin/orca', 'orca'])
+})
+
+test('SemVer comparison parses valid versions and rejects prereleases or malformed tags', async () => {
+  const { parseSemver, compareSemver, isNewerStableVersion } = await import('../src/worker.ts')
+
+  assert.deepEqual(parseSemver('v0.2.5'), { major: 0, minor: 2, patch: 5, prerelease: null, normalized: '0.2.5' })
+  assert.equal(parseSemver('latest'), null)
+  assert.equal(parseSemver('0.2'), null)
+
+  assert.equal(compareSemver('0.2.5', '0.2.4'), 1)
+  assert.equal(compareSemver('0.10.0', '0.2.9'), 1)
+  assert.equal(compareSemver('0.2.4', 'v0.2.4'), 0)
+  assert.equal(compareSemver('0.2.3', '0.2.4'), -1)
+  assert.equal(compareSemver('0.2.5', '0.2.5-rc.1'), 1)
+
+  assert.equal(isNewerStableVersion('0.2.4', 'v0.2.5'), true)
+  assert.equal(isNewerStableVersion('0.2.4', '0.2.4'), false)
+  assert.equal(isNewerStableVersion('0.2.4', '0.2.3'), false)
+  assert.equal(isNewerStableVersion('0.2.4', '0.2.5-beta.1'), false)
+  assert.equal(isNewerStableVersion('0.2.4', 'not-a-semver'), false)
+})
+
+test('checkUpdates defaults to false with zero outbound requests and opt-in syncs status bar, throttle, and disable reset', async (t) => {
+  let clock = NOW
+  const settings: Record<string, unknown> = { language: 'en', checkUpdates: false }
+  const settingsListeners: Array<(change: { key: string }) => void> = []
+  const store = new Map<string, unknown>()
+  const statusBarCalls: Array<{ text?: string; tooltip?: string }> = []
+  const posts: Array<{ event: string; payload: unknown }> = []
+  const fetchCalls: Array<{ url: string; headers: Record<string, string> }> = []
+  let remoteTag = 'v0.2.5'
+  let remoteUrl = 'https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.5'
+
+  const fakeOrca = {
+    storage: {
+      get: async (key: string) => store.get(key) ?? null,
+      set: async (key: string, value: unknown) => { store.set(key, value) },
+      delete: async (key: string) => { store.delete(key) },
+      keys: async () => [...store.keys()]
+    },
+    settings: {
+      get: async () => ({ ...settings }),
+      onDidChange: (fn: (change: { key: string }) => void) => {
+        settingsListeners.push(fn)
+        return { dispose: () => { const i = settingsListeners.indexOf(fn); if (i >= 0) settingsListeners.splice(i, 1) } }
+      }
+    },
+    panels: {
+      post: (event: string, payload: unknown) => { posts.push({ event, payload }) }
+    },
+    host: {
+      has: (m: string) => m === 'statusBar.update',
+      call: async (_m: string, params: { text?: string; tooltip?: string }) => { statusBarCalls.push(params) }
+    },
+    log: () => {}
+  } as unknown as OrcaWorkerApi
+
+  const core = createDashboardWorker(fakeOrca, {
+    scan: scanReturning([event100]),
+    now: () => clock,
+    pollIntervalMs: 0,
+    currentVersion: '0.2.4',
+    updateCheckIntervalMs: 6 * 60 * 60 * 1000,
+    fetchRelease: async (url, init) => {
+      fetchCalls.push({ url, headers: init.headers })
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          tag_name: remoteTag,
+          html_url: remoteUrl,
+          published_at: '2026-12-26T00:00:00Z',
+          draft: false,
+          prerelease: false
+        })
+      }
+    }
+  })
+  t.after(core.dispose)
+
+  // 1) Disabled by default: refresh, insights, and explicit checkForUpdates trigger zero network calls
+  await core.requestRefresh()
+  assert.equal(fetchCalls.length, 0)
+  assert.equal(core.getUpdateAvailable(), null)
+  assert.equal(statusBarCalls.at(-1)?.text, 'Today 100 tokens')
+  assert.equal(await core.checkForUpdates(true), null)
+  assert.equal(fetchCalls.length, 0)
+  const beforeInsights = await core.insights({ action: 'query' }, true)
+  assert.equal(beforeInsights.updateAvailable, null)
+
+  // 2) Opting in checks GitHub Latest Release anonymously and updates status bar + responses
+  settings.checkUpdates = true
+  for (const fn of settingsListeners) fn({ key: 'checkUpdates' })
+  await new Promise((resolve) => setImmediate(resolve))
+  await new Promise((resolve) => setImmediate(resolve))
+
+  assert.equal(fetchCalls.length, 1)
+  assert.equal(fetchCalls[0].url, 'https://api.github.com/repos/Eleanore2018/orca-usage-dashboard/releases/latest')
+  assert.equal(fetchCalls[0].headers['User-Agent'], 'multi-model-usage/0.2.4')
+  assert.equal(core.getUpdateAvailable()?.latestVersion, '0.2.5')
+  assert.equal(core.getUpdateAvailable()?.currentVersion, '0.2.4')
+  assert.equal(core.getUpdateAvailable()?.releaseUrl, 'https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.5')
+  assert.match(core.getUpdateAvailable()?.updateCommand ?? '', /^orca plugin update /)
+  assert.equal(statusBarCalls.at(-1)?.text, 'Today 100 tokens · ↑')
+  assert.match(statusBarCalls.at(-1)?.tooltip ?? '', /v0\.2\.5.*v0\.2\.4/)
+
+  const afterInsights = await core.insights({ action: 'query' }, true)
+  assert.equal(afterInsights.updateAvailable?.latestVersion, '0.2.5')
+  const afterDashboard = await core.getDashboard(undefined, undefined, true)
+  assert.equal(afterDashboard.updateAvailable?.latestVersion, '0.2.5')
+
+  // Switching language updates localized status bar with update indicator
+  settings.language = 'zh-CN'
+  for (const fn of settingsListeners) fn({ key: 'language' })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(statusBarCalls.at(-1)?.text, '今日 100 tokens · ↑')
+  assert.match(statusBarCalls.at(-1)?.tooltip ?? '', /发现新版本 v0\.2\.5/)
+
+  // 3) 6-hour throttle skips repeated checks until interval elapses
+  await core.checkForUpdates(false)
+  assert.equal(fetchCalls.length, 1)
+  clock += 6 * 60 * 60 * 1000
+  remoteTag = 'v0.2.6'
+  remoteUrl = 'https://evil.example/hijack'
+  await core.checkForUpdates(false)
+  assert.equal(fetchCalls.length, 2)
+  assert.equal(core.getUpdateAvailable()?.latestVersion, '0.2.6')
+  // Untrusted html_url falls back to canonical GitHub release tag URL
+  assert.equal(core.getUpdateAvailable()?.releaseUrl, 'https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.6')
+
+  // 4) Turning checkUpdates back off immediately clears updateAvailable and status bar indicator
+  const postsBeforeDisable = posts.length
+  settings.checkUpdates = false
+  for (const fn of settingsListeners) fn({ key: 'checkUpdates' })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(core.getUpdateAvailable(), null)
+  assert.equal(statusBarCalls.at(-1)?.text, '今日 100 tokens')
+  assert.ok(posts.length > postsBeforeDisable)
+})
+
+test('update check silently ignores timeouts, HTTP errors, drafts, and prereleases without failing refreshes', async (t) => {
+  const logs: string[] = []
+  const store = new Map<string, unknown>()
+  let mode: 'timeout' | 'http-error' | 'prerelease' = 'timeout'
+  const fakeOrca = {
+    storage: {
+      get: async (key: string) => store.get(key) ?? null,
+      set: async (key: string, value: unknown) => { store.set(key, value) },
+      delete: async (key: string) => { store.delete(key) },
+      keys: async () => [...store.keys()]
+    },
+    settings: { get: async () => ({ checkUpdates: true }) },
+    panels: { post: () => {} },
+    host: { has: () => false, call: async () => {} },
+    log: (msg: string) => { logs.push(msg) }
+  } as unknown as OrcaWorkerApi
+
+  const core = createDashboardWorker(fakeOrca, {
+    scan: scanReturning([event100]),
+    now: () => NOW,
+    pollIntervalMs: 0,
+    currentVersion: '0.2.4',
+    updateCheckIntervalMs: 0,
+    updateCheckTimeoutMs: 25,
+    fetchRelease: async (_url, init) => {
+      if (mode === 'timeout') {
+        return new Promise((_resolve, reject) => {
+          init.signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true })
+        })
+      }
+      if (mode === 'http-error') {
+        return { ok: false, status: 403, json: async () => ({ message: 'rate limit' }) }
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ tag_name: 'v0.3.0-rc.1', prerelease: true, draft: false })
+      }
+    }
+  })
+  t.after(core.dispose)
+
+  // Refresh still succeeds even while update check times out
+  const answer = await core.requestRefresh()
+  assert.equal(answer.refreshError, null)
+  await core.checkForUpdates(true)
+  assert.equal(core.getUpdateAvailable(), null)
+  assert.ok(logs.some((line) => line.includes('update check failed silently')))
+
+  mode = 'http-error'
+  assert.equal(await core.checkForUpdates(true), null)
+  assert.ok(logs.some((line) => line.includes('HTTP 403')))
+
+  mode = 'prerelease'
+  assert.equal(await core.checkForUpdates(true), null)
+  assert.equal(core.getUpdateAvailable(), null)
+})
+
+test('runPluginUpdate executes official orca CLI update, deduplicates concurrent calls, and handles approval/dev/missing CLI gracefully', async (t) => {
+  const store = new Map<string, unknown>()
+  const cliCalls: Array<{ bin: string; args: string[] }> = []
+  let listPayload: unknown = {
+    ok: true,
+    result: {
+      plugins: [
+        { pluginKey: 'eleanore2018.multi-model-usage', isDev: false, status: 'running', panels: [{ id: 'multi-model-usage' }] }
+      ]
+    }
+  }
+  let updateResult: { exitCode: number | null; stdout: string; stderr: string; notFound?: boolean } = {
+    exitCode: 0,
+    stdout: JSON.stringify({ ok: true, result: { version: '0.2.5' } }),
+    stderr: ''
+  }
+  let cliNotFound = false
+
+  const fakeOrca = {
+    storage: {
+      get: async (key: string) => store.get(key) ?? null,
+      set: async (key: string, value: unknown) => { store.set(key, value) },
+      delete: async (key: string) => { store.delete(key) },
+      keys: async () => [...store.keys()]
+    },
+    settings: { get: async () => ({ checkUpdates: true }) },
+    panels: { post: () => {} },
+    host: { has: () => false, call: async () => {} },
+    log: () => {}
+  } as unknown as OrcaWorkerApi
+
+  const core = createDashboardWorker(fakeOrca, {
+    scan: scanReturning([event100]),
+    now: () => NOW,
+    pollIntervalMs: 0,
+    currentVersion: '0.2.4',
+    updateCheckIntervalMs: 0,
+    fetchRelease: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ tag_name: 'v0.2.5', draft: false, prerelease: false })
+    }),
+    cliCandidates: ['/mock/orca'],
+    cliRunner: async (bin, args) => {
+      cliCalls.push({ bin, args })
+      if (cliNotFound) return { exitCode: null, stdout: '', stderr: 'ENOENT', notFound: true }
+      if (args[1] === 'list') return { exitCode: 0, stdout: JSON.stringify(listPayload), stderr: '' }
+      return updateResult
+    }
+  })
+  t.after(core.dispose)
+
+  await core.requestRefresh()
+  await core.checkForUpdates(true)
+  assert.equal(core.getUpdateAvailable()?.latestVersion, '0.2.5')
+
+  // 1) Successful update clears updateAvailable and deduplicates concurrent clicks
+  const [r1, r2] = await Promise.all([core.runPluginUpdate(), core.runPluginUpdate()])
+  assert.equal(r1.status, 'updated')
+  assert.equal(r1.updatedVersion, '0.2.5')
+  assert.deepEqual(r1, r2)
+  assert.equal(core.getUpdateAvailable(), null)
+  assert.equal(cliCalls.filter((c) => c.args[1] === 'update').length, 1)
+  assert.deepEqual(cliCalls.find((c) => c.args[1] === 'update')?.args, ['plugin', 'update', 'eleanore2018.multi-model-usage', '--json'])
+
+  // 2) Exit code 3 / approval_required returns exact --approve command without bypassing approval
+  updateResult = {
+    exitCode: 3,
+    stdout: JSON.stringify({
+      ok: false,
+      error: {
+        code: 'approval_required',
+        message: 'New capabilities require approval',
+        data: { fingerprint: 'ap1-abc123' }
+      }
+    }),
+    stderr: ''
+  }
+  const approval = await core.runPluginUpdate()
+  assert.equal(approval.status, 'approval-required')
+  assert.equal(approval.command, 'orca plugin update eleanore2018.multi-model-usage --approve ap1-abc123')
+
+  // 3) Local dev load plugin returns dev-mode guidance instead of running update
+  listPayload = {
+    ok: true,
+    result: {
+      plugins: [
+        { pluginKey: 'local.multi-model-usage', isDev: true, status: 'running', panels: [{ id: 'multi-model-usage' }] }
+      ]
+    }
+  }
+  const devRes = await core.runPluginUpdate()
+  assert.equal(devRes.status, 'dev-mode')
+  assert.equal(devRes.command, 'git pull && orca plugin dev reload .')
+
+  // 4) Missing Orca CLI returns cli-not-found with fallback command
+  cliNotFound = true
+  const missingCli = await core.runPluginUpdate()
+  assert.equal(missingCli.status, 'cli-not-found')
+  assert.match(missingCli.command ?? '', /^orca plugin update /)
 })

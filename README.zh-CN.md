@@ -9,7 +9,7 @@
 **面向 [Orca](https://orca.so) 的本地优先、100% 只读多模型 Token 用量与费用参考插件**<br />
 在一个交互式侧栏面板中统一汇总 **Antigravity · Claude Code · Codex · OpenCode · Gemini CLI · pi** 用量。
 
-[![Release](https://img.shields.io/badge/release-v0.2.3-58a6ff?style=flat-square&labelColor=161b22)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.3)
+[![Release](https://img.shields.io/badge/release-v0.2.4-58a6ff?style=flat-square&labelColor=161b22)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.4)
 [![CI](https://img.shields.io/github/actions/workflow/status/Eleanore2018/orca-usage-dashboard/ci.yml?branch=main&style=flat-square&label=CI&labelColor=161b22)](https://github.com/Eleanore2018/orca-usage-dashboard/actions/workflows/ci.yml)
 [![Orca](https://img.shields.io/badge/Orca-%3E%3D1.4.248-1f6feb?style=flat-square&labelColor=161b22)](https://orca.so)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.18.0-3fb950?style=flat-square&labelColor=161b22)](https://nodejs.org)
@@ -32,7 +32,7 @@
 </div>
 
 > [!IMPORTANT]
-> **架构级隐私承诺 — 零出站网络请求。** 所有本机来源日志与 SQLite 数据库均严格以**只读方式**打开，不写回任何来源文件，不采集也不上传对话正文与用量指标。
+> **架构级隐私承诺 — 默认零出站网络请求。** 所有本机来源日志与 SQLite 数据库均严格以**只读方式**打开，不写回任何来源文件，不采集也不上传对话正文与用量指标。仅当你主动开启默认关闭的 `checkUpdates` 设置项时，Worker 才会每 6 小时匿名查询 GitHub Releases 公开接口检查新版本（绝不携带任何本机路径或用量数据，侧栏前端始终保持零网络请求）。
 
 ---
 
@@ -206,10 +206,11 @@ flowchart LR
     S2["OpenCode · Gemini CLI · pi"]
   end
 
-  subgraph Worker["Trusted Worker（零出站网络）"]
+  subgraph Worker["Trusted Worker（默认零出站网络）"]
     direction TB
     W1["增量扫描与多源去重"]
     W2["Token 恒等式与四级计价"]
+    W3["可选版本检查（默认关闭）"]
     W1 --> W2
   end
 
@@ -228,9 +229,10 @@ flowchart LR
 
 | 能力 / 存储 | 作用范围 | 具体用途 | 绝不触碰 |
 | --- | --- | --- | --- |
-| `storage:own` | 插件自有存储 | 保存符合宿主限额的 v3 恢复快照与引导卡已读版本 | 其他插件数据 |
-| `settings:own` | 插件自有设置 | 保存 `language`、各来源开关及可选 `externalDashboardUrl` | 宿主凭证或密钥 |
-| 本机 SQLite 账本 | `~/.local/share/orca-usage-ledger/usage.sqlite` | 持久化历史用量与扫描位点（目录 `0700`、文件 `0600`、校验 UID、拒绝软链） | 对话正文、提示词或任何外网传输 |
+| `storage:own` | 插件自有存储 | 保存符合宿主限额的 v3 恢复快照、引导卡已读版本与已忽略更新版本（`ui.dismissedUpdateVersion`） | 其他插件数据 |
+| `settings:own` | 插件自有设置 | 保存 `language`、各来源开关、可选 `externalDashboardUrl` 与默认关闭的 `checkUpdates` | 宿主凭证或密钥 |
+| 本机 SQLite 账本 | `~/.local/share/orca-usage-ledger/usage.sqlite` | 持久化历史用量与扫描位点（目录 `0700`、文件 `0600`、校验 UID、拒绝软链） | 对话正文、提示词或任何用量上报 |
+| 可选更新检查 | 仅 Worker 侧（需手动开启 `checkUpdates`） | 每 6 小时匿名 `GET` GitHub 公开 `releases/latest` 接口（5 秒超时、失败静默）；侧栏前端零网络调用 | 提示词、本机路径、Token 或遥测数据 |
 
 ---
 
@@ -284,6 +286,7 @@ totalTokens = inputTokens + cacheWriteTokens + outputTokens + reasoningTokens
 | `language` | `"auto" \| "en" \| "zh-CN"` | `"auto"` | 侧栏界面与底部状态栏语言；`auto` 自动跟随 Orca，也可在侧栏右上角一键切换 |
 | `sources.<source>.enabled` | `boolean` | `true` | 分别启停 `antigravity`、`claude`、`codex`、`opencode`、`gemini`、`pi` |
 | `externalDashboardUrl` | `string` | `""` | 可选 `http://` / `https://` 外部网页控制台地址；留空时自动隐藏「完整洞察 ↗」按钮 |
+| `checkUpdates` | `boolean` | `false` | 可选更新提醒（默认关闭以保持零出站网络）；开启后仅由 Worker 每 6 小时静默检查 GitHub Latest Release，有新版时在底部状态栏追加 `· ↑` 并在侧栏顶部展示可关闭更新条，支持一键立即更新（调用官方 `orca plugin update`，权限扩张时自动降级展示 `--approve` 命令复制） |
 
 <details>
 <summary><strong>进阶配置 · 本地配置文件（<code>~/.config/multi-model-usage/config.json</code>）</strong></summary>
@@ -398,7 +401,7 @@ Orca 的插件安全模型要求在启用任意 `trusted-worker` 插件前，由
 
 <br />
 
-三平台均已通过 GitHub Actions CI（`ubuntu-latest` / `macos-latest` / `windows-latest` 全量 207 条单测）：
+三平台均已通过 GitHub Actions CI（`ubuntu-latest` / `macos-latest` / `windows-latest` 全量 218 条单测）：
 - **本地 SQLite 账本：** `~/.local/share/orca-usage-ledger/usage.sqlite`（Windows 为 `%USERPROFILE%\.local\share\orca-usage-ledger\usage.sqlite`）
 - **可选配置 / 自定义价格：** `~/.config/multi-model-usage/`（Linux 支持 `$XDG_CONFIG_HOME/multi-model-usage/`，Windows 为 `%APPDATA%\multi-model-usage\`，也可通过 `ORCA_USAGE_CONFIG` 指定）
 
@@ -414,7 +417,7 @@ Orca 的插件安全模型要求在启用任意 `trusted-worker` 插件前，由
 # 1. 修改 preview/*.js 后重新打包自包含侧栏脚本
 npm run build:preview
 
-# 2. 运行完整 Node 单测（207 条用例）
+# 2. 运行完整 Node 单测（218 条用例）
 npm test
 
 # 3. 运行 Orca 插件集成测试与清单校验（需已安装 Orca CLI）

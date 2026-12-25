@@ -9,7 +9,7 @@
 **Local-first, 100% read-only token & cost analytics plugin for [Orca](https://orca.so)**<br />
 Unify **Antigravity · Claude Code · Codex · OpenCode · Gemini CLI · pi** in one interactive sidebar panel.
 
-[![Release](https://img.shields.io/badge/release-v0.2.3-58a6ff?style=flat-square&labelColor=161b22)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.3)
+[![Release](https://img.shields.io/badge/release-v0.2.4-58a6ff?style=flat-square&labelColor=161b22)](https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.4)
 [![CI](https://img.shields.io/github/actions/workflow/status/Eleanore2018/orca-usage-dashboard/ci.yml?branch=main&style=flat-square&label=CI&labelColor=161b22)](https://github.com/Eleanore2018/orca-usage-dashboard/actions/workflows/ci.yml)
 [![Orca](https://img.shields.io/badge/Orca-%3E%3D1.4.248-1f6feb?style=flat-square&labelColor=161b22)](https://orca.so)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.18.0-3fb950?style=flat-square&labelColor=161b22)](https://nodejs.org)
@@ -32,7 +32,7 @@ Unify **Antigravity · Claude Code · Codex · OpenCode · Gemini CLI · pi** in
 </div>
 
 > [!IMPORTANT]
-> **Privacy by architecture — zero outbound network requests.** Every source log and SQLite database is opened **read-only**. Prompts, conversation transcripts, and usage metrics never leave your machine.
+> **Privacy by architecture — zero outbound network requests by default.** Every source log and SQLite database is opened **read-only**. Prompts, conversation transcripts, and usage metrics never leave your machine. An optional `checkUpdates` setting (disabled by default) can be opted in to anonymously query GitHub's public Latest Release API every 6 hours from the Worker only — sending zero local paths or usage data.
 
 ---
 
@@ -206,10 +206,11 @@ flowchart LR
     S2["OpenCode · Gemini CLI · pi"]
   end
 
-  subgraph Worker["Trusted Worker (Zero Network Egress)"]
+  subgraph Worker["Trusted Worker (Zero Egress by Default)"]
     direction TB
     W1["Incremental Scan & Dedupe"]
     W2["Token Invariant & 4-Tier Pricing"]
+    W3["Opt-In Update Check (Off by Default)"]
     W1 --> W2
   end
 
@@ -228,9 +229,10 @@ flowchart LR
 
 | Capability / Store | Scope | Purpose | Never Touched |
 | --- | --- | --- | --- |
-| `storage:own` | Plugin-private storage | Persist bounded v3 recovery snapshots & dismissed version banner | Other plugins' storage |
-| `settings:own` | Plugin-private settings | Store `language`, per-source toggles, and optional `externalDashboardUrl` | Host secrets or credentials |
-| Local SQLite Ledger | `~/.local/share/orca-usage-ledger/usage.sqlite` | Retain token/cost history across log rotations (`0700`/`0600`, UID-checked, symlinks rejected) | Prompts, message text, or any outbound network |
+| `storage:own` | Plugin-private storage | Persist bounded v3 recovery snapshots, dismissed What's New version, & dismissed update version (`ui.dismissedUpdateVersion`) | Other plugins' storage |
+| `settings:own` | Plugin-private settings | Store `language`, per-source toggles, optional `externalDashboardUrl`, and opt-in `checkUpdates` (`false` by default) | Host secrets or credentials |
+| Local SQLite Ledger | `~/.local/share/orca-usage-ledger/usage.sqlite` | Retain token/cost history across log rotations (`0700`/`0600`, UID-checked, symlinks rejected) | Prompts, message text, or any data upload |
+| Optional Update Check | Worker-only (`checkUpdates: true`) | Anonymous `GET` to GitHub's public `releases/latest` endpoint every 6h (5s timeout, silent on failure); sidebar UI makes zero network calls | Prompts, paths, tokens, or telemetry |
 
 ---
 
@@ -284,6 +286,7 @@ totalTokens = inputTokens + cacheWriteTokens + outputTokens + reasoningTokens
 | `language` | `"auto" \| "en" \| "zh-CN"` | `"auto"` | Display language for sidebar UI and status bar (`auto` follows Orca; also toggleable via header button) |
 | `sources.<source>.enabled` | `boolean` | `true` | Independently enable or disable `antigravity`, `claude`, `codex`, `opencode`, `gemini`, or `pi` |
 | `externalDashboardUrl` | `string` | `""` | Optional `http://` or `https://` web console URL; leave empty to hide the **Full Insights ↗** button |
+| `checkUpdates` | `boolean` | `false` | Optional update check (every 6h in Worker against GitHub Latest Release); disabled by default for zero outbound network requests. When a newer stable release is found, adds `· ↑` to the status bar and shows a dismissible update banner with one-click update (via official `orca plugin update`, falling back to `--approve` command copy when permissions change) |
 
 <details>
 <summary><strong>Advanced · Local Config File (<code>~/.config/multi-model-usage/config.json</code>)</strong></summary>
@@ -398,7 +401,7 @@ Some trackers add `cachedInputTokens` on top of `inputTokens` even when the prov
 
 <br />
 
-Yes — CI runs the full 207-test suite on `ubuntu-latest`, `macos-latest`, and `windows-latest`.
+Yes — CI runs the full 218-test suite on `ubuntu-latest`, `macos-latest`, and `windows-latest`.
 - **SQLite ledger:** `~/.local/share/orca-usage-ledger/usage.sqlite` (`%USERPROFILE%\.local\share\orca-usage-ledger\usage.sqlite` on Windows)
 - **Optional config / custom pricing:** `~/.config/multi-model-usage/` (`$XDG_CONFIG_HOME/multi-model-usage/` on Linux, `%APPDATA%\multi-model-usage\` on Windows, or `ORCA_USAGE_CONFIG`)
 
@@ -414,7 +417,7 @@ The sidebar UI (`preview/i18n.js`, `preview/renderer.js`, `preview/pagination.js
 # 1. Rebuild the self-contained sidebar bundle after editing preview/*.js
 npm run build:preview
 
-# 2. Run the full Node.js unit test suite (207 tests)
+# 2. Run the full Node.js unit test suite (218 tests)
 npm test
 
 # 3. Run Orca plugin integration tests & manifest validation

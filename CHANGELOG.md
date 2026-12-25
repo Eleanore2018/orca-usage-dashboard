@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.2.4] — 2026-12-25
+
+### Added
+- **Optional Update Notifications (`checkUpdates`, Off by Default)**: Added a `checkUpdates` boolean plugin setting (defaults to `false`, preserving zero outbound network requests out of the box). When enabled, the Worker anonymously queries GitHub Latest Release every 6 hours (5-second timeout, silent failure on offline/rate-limit, strict SemVer comparison ignoring drafts & prereleases; sidebar UI remains strictly zero-network).
+- **Status Bar & Sidebar One-Click Update**: When a newer stable release is available, appends `· ↑` and a localized version tooltip to the bottom status bar item, and shows a dismissible bilingual banner at the top of the sidebar with a one-click **Update now** button (invoking official `orca plugin update` via the Worker only on user click, automatically falling back to `--approve` / dev-mode command copy when approval is needed), plus manual command copy and a validated Release Notes link.
+- **Per-Version Dismiss Persistence (`ui.dismissedUpdateVersion`)**: Dismissing the sidebar update banner suppresses only that specific version in `storage:own` so future newer releases surface automatically, while turning off `checkUpdates` clears all update hints immediately.
+
+### Changed
+- **Privacy & Permission Boundary Docs**: Updated bilingual `README.md` / `README.zh-CN.md` architecture diagram, privacy callout, permission audit table, and settings reference to clearly document the default zero-egress guarantee and opt-in `checkUpdates` scope.
+- **First-Run Release Card (`v0.2.4`)**: Updated bilingual onboarding card highlights and release notes link.
+
+---
+
 ## [0.2.3] — 2026-12-24
 
 ### Added
@@ -63,6 +76,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Private Local SQLite Ledger & Bounded Recovery Snapshots**: Transactional history retention in `~/.local/share/orca-usage-ledger/usage.sqlite` (`0700`/`0600`) with host-bounded v3 recovery snapshots and optional local Unix Domain Socket IPC (`src/usage-link.ts`).
 - **Zero Runtime Dependencies**: Pure Node.js (`>=22.18.0`, built-in `node:sqlite` and native TypeScript execution) with cross-platform CI (`macOS`, `Linux`, `Windows`).
 
+[0.2.4]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.4
 [0.2.3]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.3
 [0.2.2]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.2
 [0.2.1]: https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.1

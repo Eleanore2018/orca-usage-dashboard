@@ -10,14 +10,262 @@ const whatsNewCard = document.getElementById("whats-new-card");
 const whatsNewClose = document.getElementById("btn-whats-new-close");
 const whatsNewDismiss = document.getElementById("btn-whats-new-dismiss");
 const whatsNewNotes = document.getElementById("btn-whats-new-notes");
+const updateBanner = document.getElementById("update-banner");
+const updateBannerBadge = document.getElementById("update-banner-badge");
+const updateBannerTitle = document.getElementById("update-banner-title");
+const updateBannerSub = document.getElementById("update-banner-sub");
+const updateBannerNow = document.getElementById("btn-update-now");
+const updateBannerCopy = document.getElementById("btn-update-copy");
+const updateBannerNotes = document.getElementById("btn-update-notes");
+const updateBannerClose = document.getElementById("btn-update-close");
+const updateBannerFeedback = document.getElementById("update-banner-feedback");
+const updateBannerFeedbackMsg = document.getElementById("update-banner-feedback-msg");
+const updateBannerCmd = document.getElementById("update-banner-cmd");
 const WHATS_NEW_KEY = "ui.whatsNewSeenVersion";
-const WHATS_NEW_VERSION = "0.2.3";
-const WHATS_NEW_URL = "https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.3";
+const WHATS_NEW_VERSION = "0.2.4";
+const WHATS_NEW_URL = "https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.4";
+const DISMISSED_UPDATE_KEY = "ui.dismissedUpdateVersion";
 const u = state.usage;
 let pending = false;
 let refreshing = false;
 let externalUrl = null;
 let whatsNewDismissing = false;
+let currentUpdate = null;
+let dismissedUpdateVersion = null;
+let dismissedUpdateReady = false;
+let copyFeedbackTimer = null;
+let copyFeedbackState = "idle";
+/** phase: idle | updating | updated | reloading | approval-required | dev-mode | cli-not-found | failed */
+let updateAction = { phase: "idle", command: null, detail: "", updatedVersion: "" };
+
+function activeUpdateCommand() {
+  return updateAction.command || currentUpdate?.updateCommand || "";
+}
+
+function updateFeedbackText() {
+  const version = updateAction.updatedVersion || currentUpdate?.latestVersion || "";
+  if (updateAction.phase === "updated") return t("updateFeedbackUpdated", { version });
+  if (updateAction.phase === "reloading") return t("updateFeedbackReloading");
+  if (updateAction.phase === "approval-required") return t("updateFeedbackApproval");
+  if (updateAction.phase === "dev-mode") return t("updateFeedbackDevMode");
+  if (updateAction.phase === "cli-not-found") return t("updateFeedbackCliMissing");
+  if (updateAction.phase === "failed") return t("updateFeedbackFailed", { detail: updateAction.detail || "error" });
+  return "";
+}
+
+function renderUpdateBanner() {
+  if (!updateBanner) return;
+  const info = currentUpdate;
+  const keepSuccessVisible = updateAction.phase === "updated" || updateAction.phase === "reloading";
+  const shouldShow =
+    keepSuccessVisible ||
+    (Boolean(info && info.latestVersion) &&
+      dismissedUpdateReady &&
+      dismissedUpdateVersion !== info.latestVersion);
+  updateBanner.hidden = !shouldShow;
+  if (!shouldShow) return;
+  const displayLatest = info?.latestVersion || updateAction.updatedVersion || "";
+  const displayCurrent = info?.currentVersion || WHATS_NEW_VERSION;
+  if (updateBannerBadge) updateBannerBadge.textContent = "↑ v" + displayLatest;
+  if (updateBannerTitle) updateBannerTitle.textContent = t("updateBannerTitle", { latest: displayLatest });
+  if (updateBannerSub) updateBannerSub.textContent = t("updateBannerCurrent", { current: displayCurrent });
+  if (updateBannerNow) {
+    const busy = updateAction.phase === "updating";
+    const done = keepSuccessVisible;
+    const isFailed = updateAction.phase === "failed";
+    updateBannerNow.textContent = busy
+      ? t("updateBannerUpdating")
+      : done
+        ? t("updateBannerUpdatedBtn")
+        : isFailed
+          ? t("updateBannerRetry")
+          : t("updateBannerUpdateNow");
+    updateBannerNow.disabled = busy || done;
+    if (busy || done) updateBannerNow.setAttribute("aria-disabled", "true");
+    else updateBannerNow.removeAttribute("aria-disabled");
+  }
+  const cmd = activeUpdateCommand();
+  if (updateBannerCopy) {
+    updateBannerCopy.textContent =
+      copyFeedbackState === "copied"
+        ? t("updateBannerCopied")
+        : copyFeedbackState === "fallback"
+          ? t("updateBannerCopyFallback")
+          : t("updateBannerCopy");
+    updateBannerCopy.title = cmd;
+    updateBannerCopy.classList.toggle("is-copied", copyFeedbackState === "copied");
+    updateBannerCopy.hidden = keepSuccessVisible || !cmd;
+  }
+  if (updateBannerNotes) {
+    updateBannerNotes.textContent = t("updateBannerNotes");
+    updateBannerNotes.hidden = !info?.releaseUrl;
+  }
+  if (updateBannerClose) {
+    updateBannerClose.setAttribute("aria-label", t("updateBannerCloseAria", { latest: displayLatest }));
+    updateBannerClose.disabled = updateAction.phase === "updating";
+  }
+  if (updateBannerFeedback) {
+    const msg = updateFeedbackText();
+    const showCmd =
+      Boolean(cmd) &&
+      (copyFeedbackState === "fallback" ||
+        updateAction.phase === "approval-required" ||
+        updateAction.phase === "dev-mode" ||
+        updateAction.phase === "cli-not-found" ||
+        updateAction.phase === "failed");
+    updateBannerFeedback.hidden = !msg && !showCmd;
+    updateBannerFeedback.classList.toggle("is-ok", keepSuccessVisible);
+    updateBannerFeedback.classList.toggle("is-warn", !keepSuccessVisible && Boolean(msg));
+    if (updateBannerFeedbackMsg) {
+      updateBannerFeedbackMsg.textContent = msg;
+      updateBannerFeedbackMsg.hidden = !msg;
+    }
+    if (updateBannerCmd) {
+      updateBannerCmd.textContent = showCmd ? cmd : "";
+      updateBannerCmd.title = showCmd ? cmd : "";
+      updateBannerCmd.hidden = !showCmd;
+    }
+  }
+}
+
+function syncUpdateBanner(nextUpdate) {
+  const normalized =
+    nextUpdate &&
+    typeof nextUpdate === "object" &&
+    typeof nextUpdate.latestVersion === "string" &&
+    nextUpdate.latestVersion.trim()
+      ? nextUpdate
+      : null;
+  if (currentUpdate?.latestVersion !== normalized?.latestVersion) {
+    clearTimeout(copyFeedbackTimer);
+    copyFeedbackTimer = null;
+    copyFeedbackState = "idle";
+    if (updateAction.phase !== "updated" && updateAction.phase !== "reloading") {
+      updateAction = { phase: "idle", command: null, detail: "", updatedVersion: "" };
+    }
+  }
+  currentUpdate = normalized;
+  renderUpdateBanner();
+}
+
+async function initDismissedUpdate() {
+  if (!updateBanner || typeof window.orca?.storage?.get !== "function") {
+    dismissedUpdateReady = true;
+    renderUpdateBanner();
+    return;
+  }
+  try {
+    const saved = await window.orca.storage.get(DISMISSED_UPDATE_KEY);
+    if (dismissedUpdateVersion === null && typeof saved === "string" && saved.trim()) {
+      dismissedUpdateVersion = saved.trim();
+    }
+  } catch {
+    // 存储读取异常时不阻断更新条展示
+  } finally {
+    dismissedUpdateReady = true;
+    renderUpdateBanner();
+  }
+}
+
+function dismissUpdateBanner() {
+  if (updateAction.phase === "updating") return;
+  const version = currentUpdate?.latestVersion || updateAction.updatedVersion;
+  updateAction = { phase: "idle", command: null, detail: "", updatedVersion: "" };
+  if (version && currentUpdate?.latestVersion) {
+    dismissedUpdateVersion = version;
+    dismissedUpdateReady = true;
+    if (typeof window.orca?.storage?.set === "function") {
+      void Promise.resolve(window.orca.storage.set(DISMISSED_UPDATE_KEY, version)).catch(() => {});
+    }
+  }
+  renderUpdateBanner();
+}
+
+async function triggerPluginUpdate() {
+  if (!currentUpdate || updateAction.phase === "updating" || updateAction.phase === "updated") return;
+  if (typeof window.orca?.plugin?.request !== "function") return;
+  const targetVersion = currentUpdate.latestVersion;
+  const defaultCmd = currentUpdate.updateCommand;
+  updateAction = { phase: "updating", command: null, detail: "", updatedVersion: targetVersion };
+  renderUpdateBanner();
+  try {
+    const result = await window.orca.plugin.request("runPluginUpdate");
+    const status = result?.status;
+    if (status === "updated") {
+      updateAction = {
+        phase: "updated",
+        command: null,
+        detail: "",
+        updatedVersion: result.updatedVersion || targetVersion,
+      };
+    } else if (status === "approval-required" || status === "dev-mode" || status === "cli-not-found") {
+      updateAction = {
+        phase: status,
+        command: result.command || defaultCmd,
+        detail: result.message || "",
+        updatedVersion: targetVersion,
+      };
+    } else {
+      updateAction = {
+        phase: "failed",
+        command: result?.command || defaultCmd,
+        detail: result?.message || "unknown error",
+        updatedVersion: targetVersion,
+      };
+    }
+  } catch (error) {
+    const msg = String(error?.message || error || "");
+    // `orca plugin update` 在替换当前插件文件并重启 Worker 时，正在进行的请求通道可能被宿主主动断开。
+    if (/dispos|closed|disconnect|terminat|restart|abort/i.test(msg)) {
+      updateAction = { phase: "reloading", command: null, detail: "", updatedVersion: targetVersion };
+    } else {
+      updateAction = {
+        phase: "failed",
+        command: defaultCmd,
+        detail: msg.slice(0, 120) || "request failed",
+        updatedVersion: targetVersion,
+      };
+    }
+  }
+  renderUpdateBanner();
+}
+
+async function copyUpdateCommand() {
+  const cmd = activeUpdateCommand();
+  if (!cmd) return;
+  let copied = false;
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.clipboard?.writeText === "function") {
+      await navigator.clipboard.writeText(cmd);
+      copied = true;
+    }
+  } catch {
+    copied = false;
+  }
+  if (!copied && typeof document.createElement === "function" && typeof document.body?.appendChild === "function") {
+    try {
+      const textarea = document.createElement("textarea");
+      textarea.value = cmd;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      copied = typeof document.execCommand === "function" && document.execCommand("copy");
+      textarea.remove();
+    } catch {
+      copied = false;
+    }
+  }
+  copyFeedbackState = copied ? "copied" : "fallback";
+  renderUpdateBanner();
+  clearTimeout(copyFeedbackTimer);
+  copyFeedbackTimer = setTimeout(() => {
+    copyFeedbackTimer = null;
+    copyFeedbackState = "idle";
+    renderUpdateBanner();
+  }, 2000);
+}
 
 function syncExternalButton(rawUrl) {
   const next = typeof rawUrl === "string" && /^https?:\/\//i.test(rawUrl.trim()) ? rawUrl.trim() : null;
@@ -162,10 +410,12 @@ async function loadUsage(force, silent = false) {
     const unchanged = silent && !u.error && u.data && data.revision === u.data.revision &&
       new Date(data.dashboard.generatedAt).toDateString() === new Date(u.data.dashboard.generatedAt).toDateString() &&
       data.refreshError === u.data.refreshError && data.hourlyView?.date === u.data.hourlyView?.date &&
-      data.hourlyView?.currentHour === u.data.hourlyView?.currentHour;
+      data.hourlyView?.currentHour === u.data.hourlyView?.currentHour &&
+      (data.updateAvailable?.latestVersion || null) === (u.data.updateAvailable?.latestVersion || null);
     u.data = data;
     u.error = null;
     syncExternalButton(data.externalDashboardUrl);
+    syncUpdateBanner(data.updateAvailable || null);
     if (!data.modelDetail) u.detailModel = null;
     if (!data.projectDetail) u.detailProject = null;
     u.loading = false;
@@ -239,6 +489,10 @@ function dismissWhatsNew() {
 whatsNewClose?.addEventListener("click", dismissWhatsNew);
 whatsNewDismiss?.addEventListener("click", dismissWhatsNew);
 whatsNewNotes?.addEventListener("click", () => { void openExternalUrl(WHATS_NEW_URL); });
+updateBannerClose?.addEventListener("click", dismissUpdateBanner);
+updateBannerNow?.addEventListener("click", () => { void triggerPluginUpdate(); });
+updateBannerCopy?.addEventListener("click", () => { void copyUpdateCommand(); });
+updateBannerNotes?.addEventListener("click", () => { void openExternalUrl(currentUpdate?.releaseUrl); });
 
 /** 读取插件语言设置并与 Orca 宿主 locale 同步，切换时通知 Worker 更新状态栏。 */
 async function syncLanguageFromSettings() {
@@ -275,6 +529,7 @@ applyStaticI18n();
 syncFilterUi();
 void syncLanguageFromSettings();
 void initWhatsNew();
+void initDismissedUpdate();
 filterButton.addEventListener("click", () => {
   options.hidden = !options.hidden;
   filterButton.setAttribute("aria-expanded", String(!options.hidden));
@@ -322,6 +577,7 @@ window.addEventListener("pagehide", () => {
   pending = false;
   clearTimeout(u.timer);
   clearTimeout(u.searchTimer);
+  clearTimeout(copyFeedbackTimer);
   subscription?.dispose();
   settingsSub?.dispose();
 }, { once: true });

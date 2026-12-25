@@ -16,7 +16,21 @@ async function mountPreview(
   delayUpdate = false,
   externalDashboardUrl: string | null = null,
   storageMap?: Map<string, unknown>,
-  i18nOptions?: { locale?: string; settingsMap?: Map<string, unknown>; events?: UsageBatch['events'] }
+  i18nOptions?: {
+    locale?: string
+    settingsMap?: Map<string, unknown>
+    events?: UsageBatch['events']
+    updateAvailable?: {
+      currentVersion: string
+      latestVersion: string
+      releaseUrl: string
+      updateCommand: string
+      publishedAt: string | null
+      checkedAtMs: number
+    } | null
+    clipboardWrites?: string[]
+    runPluginUpdateHandler?: () => Promise<unknown>
+  }
 ) {
   let now = new Date(initial).getTime()
   const clock = class extends Date {
@@ -37,7 +51,7 @@ async function mountPreview(
   }
   const timers = new Map<number, () => void>()
   const listeners = new Map<string, (ev?: unknown) => void>()
-  const initialHiddenIds = new Set(['open-web', 'whats-new-card', 'options', 'filters-count', 'usage-active-filters'])
+  const initialHiddenIds = new Set(['open-web', 'update-banner', 'update-banner-feedback', 'update-banner-cmd', 'whats-new-card', 'options', 'filters-count', 'usage-active-filters'])
   function element(id: string) {
     const classes = new Set<string>(id === 'btn-usage-reset' ? ['hidden'] : [])
     const attrs = new Map<string, string>()
@@ -80,13 +94,15 @@ async function mountPreview(
     }
   }
   const openedUrls: string[] = []
+  let currentUpdateAvailable = i18nOptions?.updateAvailable ?? null
   const plugin = {
     on: (name: string, fn: () => void) => { listeners.set(name, fn); return { dispose: () => listeners.delete(name) } },
     async request(_name: string, input: InsightsRequest & { summaryOnly?: boolean }) {
       if (_name === 'getRequestPage') return pageHandler?.(input as RequestPageInput)
+      if (_name === 'runPluginUpdate') return i18nOptions?.runPluginUpdateHandler?.()
       calls.push(input)
       if (input.action === 'refresh' || (delayUpdate && calls.length > 1)) await refresh
-      return { ...buildInsights(batch, input, '', now, null, input.summaryOnly), externalDashboardUrl }
+      return { ...buildInsights(batch, input, '', now, null, input.summaryOnly), externalDashboardUrl, updateAvailable: currentUpdateAvailable }
     }
   }
   const shell = {
@@ -119,8 +135,15 @@ async function mountPreview(
         }
       }
     : undefined
+  const clipboardWrites = i18nOptions?.clipboardWrites
+  const navigatorMock = clipboardWrites
+    ? { clipboard: { writeText: async (text: string) => { clipboardWrites.push(text) } } }
+    : undefined
   runInNewContext(bundle, {
-    document, window: { ...node('win'), orca: { locale: i18nOptions?.locale, plugin, shell, storage, settings } }, Date: clock,
+    document,
+    navigator: navigatorMock,
+    window: { ...node('win'), orca: { locale: i18nOptions?.locale, plugin, shell, storage, settings } },
+    Date: clock,
     setTimeout(fn: () => void, ms: number) { timers.set(now + ms, fn); return now + ms },
     clearTimeout(id: number) { timers.delete(id) }
   })
@@ -132,6 +155,7 @@ async function mountPreview(
     langButton: node('btn-usage-lang'),
     titleNode: node('usage-title-text'),
     openWebButton: node('open-web'),
+    updateBanner: node('update-banner'),
     whatsNewCard: node('whats-new-card'),
     whatsNewTitle: node('whats-new-title'),
     filterButton: node('filters'),
@@ -140,6 +164,7 @@ async function mountPreview(
     activeFiltersBar: node('usage-active-filters'),
     resetButton: node('btn-usage-reset'),
     modelSearch: node('usage-model-search'),
+    setUpdateAvailable(next: typeof currentUpdateAvailable) { currentUpdateAvailable = next },
     openedUrls, releaseRefresh, calls, timers, settings,
     emit: (event: string, payload?: unknown) => listeners.get(event)!(payload),
     click(attr: string, value: string) {
@@ -309,12 +334,12 @@ test('whats-new card shows once per version, opens release notes, and persists d
 
   firstView.emit('btn-whats-new-notesclick')
   await settle()
-  assert.deepEqual(firstView.openedUrls, ['https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.3'])
+  assert.deepEqual(firstView.openedUrls, ['https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.4'])
 
   firstView.emit('btn-whats-new-dismissclick')
   await settle()
   assert.equal(firstView.whatsNewCard.hidden, true)
-  assert.equal(store.get('ui.whatsNewSeenVersion'), '0.2.3')
+  assert.equal(store.get('ui.whatsNewSeenVersion'), '0.2.4')
 
   const secondView = await mountPreview('2026-12-07T13:00:00', undefined, false, null, store)
   assert.equal(secondView.whatsNewCard.hidden, true)
@@ -543,4 +568,161 @@ test('status meta uses clear 已同步 wording instead of 共享 and heatmap ada
   await settle()
   assert.ok(multiView.html().includes('data-hm-year="2025" aria-pressed="true"'))
   assert.ok(multiView.html().includes('data-usage-date="2025-06-10"'))
+})
+
+test('update banner stays hidden without updateAvailable, renders bilingual actions, copies command, and persists per-version dismissal', async () => {
+  // 0) Zero outbound network calls in sidebar bundle
+  assert.equal(/\bfetch\s*\(|\/api\//.test(bundle), false)
+
+  // 1) Hidden when updateAvailable is null
+  const store = new Map<string, unknown>()
+  const hiddenView = await mountPreview('2026-12-25T10:00:00', undefined, false, null, store)
+  assert.equal(hiddenView.updateBanner.hidden, true)
+
+  // 2) Visible when updateAvailable is provided by worker
+  const update025 = {
+    currentVersion: '0.2.4',
+    latestVersion: '0.2.5',
+    releaseUrl: 'https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.5',
+    updateCommand: 'orca plugin update eleanore2018.multi-model-usage',
+    publishedAt: '2026-12-26T00:00:00Z',
+    checkedAtMs: Date.now()
+  }
+  const clipboardWrites: string[] = []
+  const view = await mountPreview('2026-12-25T10:00:00', undefined, false, null, store, {
+    locale: 'zh-CN',
+    updateAvailable: update025,
+    clipboardWrites
+  })
+  assert.equal(view.updateBanner.hidden, false)
+  assert.equal(view.node('update-banner-badge').textContent, '↑ v0.2.5')
+  assert.equal(view.node('update-banner-title').textContent, '发现新版本 v0.2.5')
+  assert.equal(view.node('update-banner-sub').textContent, '当前 v0.2.4')
+  assert.equal(view.node('btn-update-now').textContent, '立即更新')
+  assert.equal(view.node('btn-update-copy').textContent, '复制命令')
+  assert.equal(view.node('btn-update-notes').textContent, '发行说明 ↗')
+  assert.equal(view.node('update-banner-feedback').hidden, true)
+
+  // Language toggle updates banner text to English
+  view.emit('btn-usage-langclick')
+  await settle()
+  assert.equal(view.node('update-banner-title').textContent, 'Update available: v0.2.5')
+  assert.equal(view.node('update-banner-sub').textContent, 'current v0.2.4')
+  assert.equal(view.node('btn-update-now').textContent, 'Update now')
+  assert.equal(view.node('btn-update-copy').textContent, 'Copy command')
+  assert.equal(view.node('btn-update-notes').textContent, 'Release Notes ↗')
+
+  // Copy command writes to clipboard and reverts after 2 seconds
+  view.emit('btn-update-copyclick')
+  await settle()
+  assert.deepEqual(clipboardWrites, ['orca plugin update eleanore2018.multi-model-usage'])
+  assert.equal(view.node('btn-update-copy').textContent, 'Copied ✓')
+  assert.equal(view.node('btn-update-copy').classList.contains('is-copied'), true)
+  view.advanceMs(2000)
+  assert.equal(view.node('btn-update-copy').textContent, 'Copy command')
+  assert.equal(view.node('btn-update-copy').classList.contains('is-copied'), false)
+
+  // Release Notes opens validated external release URL
+  view.emit('btn-update-notesclick')
+  await settle()
+  assert.deepEqual(view.openedUrls, ['https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.5'])
+
+  // Turning checkUpdates off in worker hides banner on dashboard.updated
+  view.setUpdateAvailable(null)
+  view.emit('dashboard.updated')
+  await settle()
+  assert.equal(view.updateBanner.hidden, true)
+
+  // Re-enabling shows banner again; dismissing persists ui.dismissedUpdateVersion
+  view.setUpdateAvailable(update025)
+  view.emit('dashboard.updated')
+  await settle()
+  assert.equal(view.updateBanner.hidden, false)
+  view.emit('btn-update-closeclick')
+  await settle()
+  assert.equal(view.updateBanner.hidden, true)
+  assert.equal(store.get('ui.dismissedUpdateVersion'), '0.2.5')
+
+  // Remounting with same version stays dismissed; newer version re-surfaces
+  const dismissedAgain = await mountPreview('2026-12-25T10:05:00', undefined, false, null, store, {
+    locale: 'zh-CN',
+    updateAvailable: update025
+  })
+  assert.equal(dismissedAgain.updateBanner.hidden, true)
+
+  const newerView = await mountPreview('2026-12-25T10:10:00', undefined, false, null, store, {
+    locale: 'zh-CN',
+    updateAvailable: {
+      ...update025,
+      latestVersion: '0.2.6',
+      releaseUrl: 'https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.6'
+    }
+  })
+  assert.equal(newerView.updateBanner.hidden, false)
+  assert.equal(newerView.node('update-banner-badge').textContent, '↑ v0.2.6')
+})
+
+test('one-click update button runs worker update and falls back to --approve command copy when approval is required', async () => {
+  const update025 = {
+    currentVersion: '0.2.4',
+    latestVersion: '0.2.5',
+    releaseUrl: 'https://github.com/Eleanore2018/orca-usage-dashboard/releases/tag/v0.2.5',
+    updateCommand: 'orca plugin update eleanore2018.multi-model-usage',
+    publishedAt: '2026-12-26T00:00:00Z',
+    checkedAtMs: Date.now()
+  }
+
+  // 1) Approval required -> expands feedback box with exact --approve command and Copy button copies it
+  const clipboardWrites: string[] = []
+  const approvalView = await mountPreview('2026-12-25T10:00:00', undefined, false, null, new Map(), {
+    locale: 'zh-CN',
+    updateAvailable: update025,
+    clipboardWrites,
+    runPluginUpdateHandler: async () => ({
+      status: 'approval-required',
+      command: 'orca plugin update eleanore2018.multi-model-usage --approve ap1-xyz',
+      message: 'Approval required'
+    })
+  })
+  approvalView.emit('btn-update-nowclick')
+  await settle()
+  assert.equal(approvalView.node('update-banner-feedback').hidden, false)
+  assert.equal(approvalView.node('update-banner-cmd').hidden, false)
+  assert.equal(approvalView.node('update-banner-cmd').textContent, 'orca plugin update eleanore2018.multi-model-usage --approve ap1-xyz')
+  approvalView.emit('btn-update-copyclick')
+  await settle()
+  assert.deepEqual(clipboardWrites, ['orca plugin update eleanore2018.multi-model-usage --approve ap1-xyz'])
+
+  // 2) Successful update -> marks button Updated and shows success status even if updateAvailable clears
+  const okView = await mountPreview('2026-12-25T10:00:00', undefined, false, null, new Map(), {
+    locale: 'en-US',
+    updateAvailable: update025,
+    runPluginUpdateHandler: async () => ({
+      status: 'updated',
+      updatedVersion: '0.2.5',
+      message: 'Updated to v0.2.5.'
+    })
+  })
+  okView.emit('btn-update-nowclick')
+  await settle()
+  assert.equal(okView.node('btn-update-now').textContent, 'Updated ✓')
+  assert.equal(okView.node('update-banner-feedback').hidden, false)
+  assert.ok(okView.node('update-banner-feedback-msg').textContent.includes('v0.2.5'))
+  okView.setUpdateAvailable(null)
+  okView.emit('dashboard.updated')
+  await settle()
+  assert.equal(okView.updateBanner.hidden, false)
+
+  // 3) Worker disconnect during self-update restart -> treated gracefully as reloading
+  const reloadView = await mountPreview('2026-12-25T10:00:00', undefined, false, null, new Map(), {
+    locale: 'zh-CN',
+    updateAvailable: update025,
+    runPluginUpdateHandler: async () => {
+      throw new Error('worker connection closed during restart')
+    }
+  })
+  reloadView.emit('btn-update-nowclick')
+  await settle()
+  assert.equal(reloadView.node('btn-update-now').textContent, '已更新 ✓')
+  assert.ok(reloadView.node('update-banner-feedback-msg').textContent.includes('重启生效'))
 })

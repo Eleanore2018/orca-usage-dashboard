@@ -431,6 +431,24 @@ export interface RequestPage {
   textClipped?: boolean
 }
 
+/** 可选版本更新信息：仅在用户显式开启 checkUpdates 且检测到更新的稳定 SemVer 版本时由 Worker 下发。 */
+export interface UpdateAvailability {
+  currentVersion: string
+  latestVersion: string
+  releaseUrl: string
+  updateCommand: string
+  publishedAt: string | null
+  checkedAtMs: number
+}
+
+/** 面板点击「立即更新」后由 Worker 调用官方 `orca plugin update` 返回的结构化结果。 */
+export interface PluginUpdateResult {
+  status: 'updated' | 'approval-required' | 'dev-mode' | 'cli-not-found' | 'failed'
+  message: string
+  command?: string
+  updatedVersion?: string
+}
+
 export interface DashboardResponse {
   summaryOnly?: boolean
   dashboard: UsageDashboard
@@ -442,6 +460,8 @@ export interface DashboardResponse {
   /** true = Worker 重启后尚未完成首次全量刷新：视图由有界快照合成，明细仅覆盖近期事件，
    * 面板必须显式提示降级，不得伪装完整数据。 */
   degraded?: boolean
+  /** 检测到更新的稳定版本且已开启 checkUpdates 时下发；否则为 null/省略。 */
+  updateAvailable?: UpdateAvailability | null
 }
 
 /** Worker 成功替换快照后广播的轻量通知；面板收到后按自身 filter 重新 getDashboard。 */
@@ -454,6 +474,7 @@ export interface DashboardUpdatedPayload {
 export type InsightsResponse = ReturnType<typeof import('./insights.ts').buildInsights> & {
   enabledSources: Partial<Record<AgentSource, boolean>>
   externalDashboardUrl?: string | null
+  updateAvailable?: UpdateAvailability | null
 }
 
 // Orca 面板 <-> Worker 请求/事件契约：declaration merge 进 'orca' 模块，
@@ -468,6 +489,7 @@ declare module 'orca' {
     getRequestPage: { input: RequestPageInput; output: RequestPage }
     getDashboard: { input: DashboardRequest | undefined; output: DashboardResponse }
     refresh: { input: DashboardRequest | undefined; output: DashboardResponse }
+    runPluginUpdate: { input: undefined; output: PluginUpdateResult }
   }
   interface PluginPanelEvents {
     'dashboard.updated': DashboardUpdatedPayload
